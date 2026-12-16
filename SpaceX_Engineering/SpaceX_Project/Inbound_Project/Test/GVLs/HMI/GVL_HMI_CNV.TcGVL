@@ -3,14 +3,21 @@
   <GVL Name="GVL_HMI_CNV" Id="{f1cd72dc-6fbe-4683-b3fc-227a71499425}">
     <Declaration><![CDATA[// HMI interface of the screen CNV (extractor + buffer conveyors L1..L6).
 // The visualization uses only these variables.
-// TODO: FC_CnvHmiUpdate (status from Control.ECnv / Control.LCnv, commands to the selected conveyor)
-// once the Control refactor compiles. Until then all values stay 0/FALSE.
+// Device index: 0 = extractor (ECnv), 1..6 = buffer level L1..L6 (LCnv[1..6]).
+// Status and pair control: FB_CNV_ManualPair (called by MAIN).
 {attribute 'qualified_only'}
 VAR_GLOBAL
-    uiSelected : UINT;                                   // HMI -> PLC: 0 = extractor, 1..6 = buffer level
+    uiSelected : UINT;                                   // PLC -> HMI: device A (see index above), written by FB_CNV_ManualPair
     astConveyor : ARRAY[0..6] OF ST_HMI_ConveyorStatus;  // PLC -> HMI: 0 = extractor, 1..6 = buffer L1..L6
-    stSelected : ST_HMI_ConveyorStatus;                  // PLC -> HMI: copy of the selected conveyor
-    stCommand : ST_HMI_ConveyorCommand;                  // HMI -> PLC: commands for the selected conveyor
+    stSelected : ST_HMI_ConveyorStatus;                  // PLC -> HMI: copy of device A (from)
+    stSelectedB : ST_HMI_ConveyorStatus;                 // PLC -> HMI: copy of device B (to)
+    stCommand : ST_HMI_ConveyorCommand;                  // HMI -> PLC: single-device commands, not used by the pair control
+    stPairCommand : ST_HMI_CnvPairCommand;               // HMI -> PLC: selection, manual jog, semi-auto transfer; read by FB_CNV_ManualPair
+    stPairStatus : ST_HMI_CnvPairStatus;                 // PLC -> HMI: written by FB_CNV_ManualPair
+END_VAR
+
+VAR_GLOBAL PERSISTENT
+    stPairSettings : ST_CnvPairSettings;                 // HMI <-> PLC: speeds/ramps per device (index above) and times, validated by FB_Cnv_PairControl
 END_VAR
 ]]></Declaration>
   </GVL>

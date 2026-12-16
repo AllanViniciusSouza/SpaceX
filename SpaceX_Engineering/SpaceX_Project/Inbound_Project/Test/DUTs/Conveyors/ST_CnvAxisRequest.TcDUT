@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_CnvAxisRequest" Id="{3ab305f3-3250-452d-a6fc-ff7e414fa414}">
+    <Declaration><![CDATA[// Motion request of FB_Cnv_PairControl for one conveyor, input of FB_SEW_VelocityDrive.
+TYPE ST_CnvAxisRequest :
+STRUCT
+    bEnable : BOOL;   // PO 1.0 + PO 1.1, kept after bStart until the motor stopped (max 5 s)
+    bStart : BOOL;    // PO 1.7 start/stop with the fieldbus ramp
+    iSpeed : INT;     // PO 2 setpoint, signed, MOVISUITE user units
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

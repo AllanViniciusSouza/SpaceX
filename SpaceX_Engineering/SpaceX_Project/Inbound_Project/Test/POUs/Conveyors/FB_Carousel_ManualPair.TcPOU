@@ -1,0 +1,230 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Carousel_ManualPair" Id="{806fbae4-ad1f-46a4-bea1-7974e37167e5}" SpecialFunc="None">
+    <Declaration><![CDATA[// Owner of the carousel conveyors for the screen Carrousel: popup transfer conveyors,
+// rollers 1..5, chain and turntable roller (TBCnv). Manual jog and semi-auto transfer of
+// two selected conveyors (FB_Cnv_PairControl).
+// Source: SEW manual 33959862 "MOVIKIT Positioning, Velocity", chapter 9 (5 PD profile).
+//
+// Responsibility: builds the feedback of each conveyor from Control, calls the pair control,
+// calls FB_SEW_VelocityDrive per drive and writes the Motor data in Control
+// (Pop_Up_Cnv[n].Motors.Transfer, Roller_Cnv[n], Chain_Cnv, TBCnv) and the HMI status of
+// GVL_HMI_Carousel. It does NOT move the popup lifts or the turntable rotation.
+// It is the only writer of these PO words: when the automatic carousel FBs are added,
+// MAIN must select one owner (manual pair or automatic) and inhibit the other.
+// Drive status is evaluated by the pair control from the previous cycle.
+//
+// Behavior:
+//  - Device index (same as the HMI list): 1..2 = PopUp 1..2 transfer, 3..7 = Roller 1..5,
+//    8 = Chain, 9 = Turntable (not selectable), 10 = TB Roller.
+//  - Allowed transfers (astPair): flow Roller 1 -> 2 -> PopUp 1 -> Roller 5 -> TB Roller and
+//    Roller 3 -> 4 -> PopUp 2. Flow, directions and arrival sensors are assumptions from the
+//    layout (claude/Carrossel_Imagens_Inbound_Outbound.md) - confirm at commissioning.
+//  - Semi-auto: popup transfer only with the lift up; TB Roller only with the turntable in position.
+//  - RESET: resets the pair fault and sends a 500 ms fault reset to all drives of the screen.
+//
+// Safety-related behavior:
+//  - Not a safety function. STO / safety stops act in the drives (FB_SEW_VelocityDrive reports
+//    not ready, the pair control stops the motion).
+//  - Manual jog of a popup transfer conveyor or of the TB Roller has no lift / turntable
+//    interlock here, because no other block moves the lifts or the turntable yet. Add the
+//    interlock (FB_Conveyor_MotorInterlock) when those blocks are added.
+FUNCTION_BLOCK FB_Carousel_ManualPair
+VAR
+    fbPair : FB_Cnv_PairControl;
+    afbDrive : ARRAY[1..10] OF FB_SEW_VelocityDrive;       // Index 9 (turntable) not used
+
+    astProcessInput : ARRAY[1..10] OF ST_SEW_ProcessInput5;
+    astFeedback : ARRAY[0..GVL_Cnv_Const.MAX_PAIR_DEVICE] OF ST_CnvAxisFeedback;
+    stNoFeedback : ST_CnvAxisFeedback;                     // Index not used on this screen
+    asName : ARRAY[1..10] OF STRING(20) := ['PopUp 1', 'PopUp 2', 'Roller 1', 'Roller 2', 'Roller 3',
+                                           'Roller 4', 'Roller 5', 'Chain', 'Turntable', 'TB Roller'];
+    abSensorForward : ARRAY[1..10] OF BOOL;
+    abSensorBackward : ARRAY[1..10] OF BOOL;
+
+    // Allowed transfers. ASSUMPTION (confirm at commissioning): all conveyors run forward in the
+    // flow direction; the arrival sensor is the forward end sensor of B (popup: pallet present).
+    astPair : ARRAY[1..GVL_Cnv_Const.MAX_TRANSFER_PAIR] OF ST_CnvTransferPair := [
+        (sName := 'Roller 1 -> Roller 2', iSource := 3, iTarget := 4, iSourceDirection := 1, iTargetDirection := 1, bArrivalAtForward := TRUE),
+        (sName := 'Roller 2 -> PopUp 1', iSource := 4, iTarget := 1, iSourceDirection := 1, iTargetDirection := 1, bArrivalAtForward := TRUE),
+        (sName := 'Roller 3 -> Roller 4', iSource := 5, iTarget := 6, iSourceDirection := 1, iTargetDirection := 1, bArrivalAtForward := TRUE),
+        (sName := 'Roller 4 -> PopUp 2', iSource := 6, iTarget := 2, iSourceDirection := 1, iTargetDirection := 1, bArrivalAtForward := TRUE),
+        (sName := 'PopUp 1 -> Roller 5', iSource := 1, iTarget := 7, iSourceDirection := 1, iTargetDirection := 1, bArrivalAtForward := TRUE),
+        (sName := 'Roller 5 -> TB Roller', iSource := 7, iTarget := 10, iSourceDirection := 1, iTargetDirection := 1, bArrivalAtForward := TRUE)];
+
+    stDeviceStatus : ST_HMI_ConveyorStatus;
+    stNoDevice : ST_HMI_ConveyorStatus;                    // Empty detail when A or B is not selected
+    i : INT;
+
+    // Edges and timers
+    rtrigReset : R_TRIG;
+    tpFaultReset : TP;
+END_VAR
+VAR CONSTANT
+    TURNTABLE : INT := 9;                  // Screen index of the turntable (rotation, not a conveyor)
+    FAULT_RESET_PULSE : TIME := T#500MS;   // PO 1.8 fault reset pulse to the drives
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[{region "Edge detection"}
+rtrigReset(CLK := GVL_HMI_Carousel.stPairCommand.bReset);
+tpFaultReset(IN := rtrigReset.Q, PT := FAULT_RESET_PULSE);
+{endregion}
+
+{region "Process inputs and sensors from Control"}
+// Popups: transfer conveyor drive; the pallet sensor of the popup ends a transfer into it.
+FOR i := 1 TO 2 DO
+    astProcessInput[i] := Control.Pop_Up_Cnv[i].Motors.Transfer.stProcessInput;
+    abSensorForward[i] := Control.Pop_Up_Cnv[i].Inputs.Pallet_Present;
+    abSensorBackward[i] := Control.Pop_Up_Cnv[i].Inputs.Pallet_Present;
+END_FOR
+
+FOR i := 3 TO 7 DO
+    astProcessInput[i] := Control.Roller_Cnv[i - 2].Motor.stProcessInput;
+    abSensorForward[i] := Control.Roller_Cnv[i - 2].Inputs.Forward_Sensor;
+    abSensorBackward[i] := Control.Roller_Cnv[i - 2].Inputs.Backward_Sensor;
+END_FOR
+
+astProcessInput[8] := Control.Chain_Cnv.Motor.stProcessInput;
+abSensorForward[8] := Control.Chain_Cnv.Inputs.Forward_Sensor;
+abSensorBackward[8] := Control.Chain_Cnv.Inputs.Backward_Sensor;
+
+astProcessInput[10] := Control.TBCnv.Motor.stProcessInput;
+abSensorForward[10] := Control.TBCnv.Inputs.Forward_Sensor;
+abSensorBackward[10] := Control.TBCnv.Inputs.Backward_Sensor;
+{endregion}
+
+{region "Feedback to the pair control (drive status from the previous cycle)"}
+FOR i := 0 TO GVL_Cnv_Const.MAX_PAIR_DEVICE DO
+    astFeedback[i] := stNoFeedback;
+END_FOR
+
+FOR i := 1 TO 10 DO
+    IF i <> TURNTABLE THEN
+        astFeedback[i].sName := asName[i];
+        astFeedback[i].bAvailable := TRUE;
+        astFeedback[i].bDriveReady := afbDrive[i].q_bReady;
+        astFeedback[i].bDriveError := afbDrive[i].q_bError;
+        astFeedback[i].bMotorTurning := afbDrive[i].q_stStatus.bMotorTurning;
+        astFeedback[i].bSensorForward := abSensorForward[i];
+        astFeedback[i].bSensorBackward := abSensorBackward[i];
+        astFeedback[i].bSemiAllowed := TRUE;
+        astFeedback[i].sSemiBlocked := '';
+    END_IF
+END_FOR
+
+// Semi-auto permissions. TODO: Lift_Up and Turn_Table.In_Position are not written yet
+// (sensors not mapped in Inputs, turntable FB not called) - these transfers stay blocked until then.
+FOR i := 1 TO 2 DO
+    astFeedback[i].bSemiAllowed := Control.Pop_Up_Cnv[i].Inputs.Lift_Up;
+    astFeedback[i].sSemiBlocked := 'Lift not up';
+END_FOR
+astFeedback[10].bSemiAllowed := Control.Turn_Table.In_Position;
+astFeedback[10].sSemiBlocked := 'Turntable not in position';
+{endregion}
+
+{region "Pair control"}
+fbPair(
+    i_astDevice := astFeedback,
+    i_astPair := astPair,
+    i_stSettings := GVL_HMI_Carousel.stPairSettings,
+    io_stCommand := GVL_HMI_Carousel.stPairCommand);
+{endregion}
+
+{region "Drives (SEW MOVIKIT Velocity, 5 PD)"}
+FOR i := 1 TO 10 DO
+    IF i <> TURNTABLE THEN
+        afbDrive[i](
+            i_stProcessInput := astProcessInput[i],
+            i_bEnable := fbPair.q_astRequest[i].bEnable,
+            i_bStart := fbPair.q_astRequest[i].bStart,
+            i_bFaultReset := tpFaultReset.Q,
+            i_iSpeedSetpoint := fbPair.q_astRequest[i].iSpeed,
+            i_uiAcceleration := GVL_HMI_Carousel.stPairSettings.astDevice[i].uiAcceleration,
+            i_uiDeceleration := GVL_HMI_Carousel.stPairSettings.astDevice[i].uiDeceleration);
+    END_IF
+END_FOR
+{endregion}
+
+{region "Drive data to Control"}
+FOR i := 1 TO 2 DO
+    Control.Pop_Up_Cnv[i].Motors.Transfer.aProcessOutput := afbDrive[i].q_aProcessOutput;
+    Control.Pop_Up_Cnv[i].Motors.Transfer.stStatus := afbDrive[i].q_stStatus;
+    Control.Pop_Up_Cnv[i].Motors.Transfer.Ready := afbDrive[i].q_bReady;
+    Control.Pop_Up_Cnv[i].Motors.Transfer.Error := afbDrive[i].q_bError;
+    Control.Pop_Up_Cnv[i].Motors.Transfer.Enabled := afbDrive[i].q_stStatus.bOutputStageEnabled;
+END_FOR
+
+FOR i := 3 TO 7 DO
+    Control.Roller_Cnv[i - 2].Motor.aProcessOutput := afbDrive[i].q_aProcessOutput;
+    Control.Roller_Cnv[i - 2].Motor.stStatus := afbDrive[i].q_stStatus;
+    Control.Roller_Cnv[i - 2].Motor.Ready := afbDrive[i].q_bReady;
+    Control.Roller_Cnv[i - 2].Motor.Error := afbDrive[i].q_bError;
+    Control.Roller_Cnv[i - 2].Motor.Enabled := afbDrive[i].q_stStatus.bOutputStageEnabled;
+    Control.Roller_Cnv[i - 2].Running := afbDrive[i].q_stStatus.bMotorTurning;
+END_FOR
+
+Control.Chain_Cnv.Motor.aProcessOutput := afbDrive[8].q_aProcessOutput;
+Control.Chain_Cnv.Motor.stStatus := afbDrive[8].q_stStatus;
+Control.Chain_Cnv.Motor.Ready := afbDrive[8].q_bReady;
+Control.Chain_Cnv.Motor.Error := afbDrive[8].q_bError;
+Control.Chain_Cnv.Motor.Enabled := afbDrive[8].q_stStatus.bOutputStageEnabled;
+Control.Chain_Cnv.Running := afbDrive[8].q_stStatus.bMotorTurning;
+
+Control.TBCnv.Motor.aProcessOutput := afbDrive[10].q_aProcessOutput;
+Control.TBCnv.Motor.stStatus := afbDrive[10].q_stStatus;
+Control.TBCnv.Motor.Ready := afbDrive[10].q_bReady;
+Control.TBCnv.Motor.Error := afbDrive[10].q_bError;
+Control.TBCnv.Motor.Enabled := afbDrive[10].q_stStatus.bOutputStageEnabled;
+Control.TBCnv.Running := afbDrive[10].q_stStatus.bMotorTurning;
+{endregion}
+
+{region "HMI status (GVL_HMI_Carousel)"}
+GVL_HMI_Carousel.stPairStatus := fbPair.q_stStatus;
+
+FOR i := 1 TO 10 DO
+    IF i <> TURNTABLE THEN
+        stDeviceStatus := FC_Cnv_HmiDeviceStatus(
+            i_sName := asName[i],
+            i_iDevice := i,
+            i_stPairStatus := fbPair.q_stStatus,
+            i_stDriveStatus := afbDrive[i].q_stStatus,
+            i_bDriveReady := afbDrive[i].q_bReady,
+            i_bDriveError := afbDrive[i].q_bError,
+            i_stRequest := fbPair.q_astRequest[i],
+            i_bSensorForward := abSensorForward[i],
+            i_bSensorBackward := abSensorBackward[i]);
+    ELSE
+        // Turntable: rotation axis, no status source yet
+        stDeviceStatus := stNoDevice;
+        stDeviceStatus.sName := asName[i];
+        stDeviceStatus.bHasRotation := TRUE;
+    END_IF
+    GVL_HMI_Carousel.astDevice[i] := stDeviceStatus;
+END_FOR
+
+FOR i := 1 TO 2 DO
+    GVL_HMI_Carousel.astDevice[i].bHasLift := TRUE;
+    GVL_HMI_Carousel.astDevice[i].bLiftUp := Control.Pop_Up_Cnv[i].Inputs.Lift_Up;
+    GVL_HMI_Carousel.astDevice[i].bLiftDown := Control.Pop_Up_Cnv[i].Inputs.Lift_Down;
+END_FOR
+
+// Detail of A and B (device index 1..10 on this screen)
+IF (fbPair.q_stStatus.iDeviceA >= 1) AND (fbPair.q_stStatus.iDeviceA <= 10) THEN
+    GVL_HMI_Carousel.uiSelected := INT_TO_UINT(fbPair.q_stStatus.iDeviceA);
+    GVL_HMI_Carousel.stSelected := GVL_HMI_Carousel.astDevice[fbPair.q_stStatus.iDeviceA];
+ELSE
+    GVL_HMI_Carousel.uiSelected := 0;
+    GVL_HMI_Carousel.stSelected := stNoDevice;
+END_IF
+
+IF (fbPair.q_stStatus.iDeviceB >= 1) AND (fbPair.q_stStatus.iDeviceB <= 10) THEN
+    GVL_HMI_Carousel.stSelectedB := GVL_HMI_Carousel.astDevice[fbPair.q_stStatus.iDeviceB];
+ELSE
+    GVL_HMI_Carousel.stSelectedB := stNoDevice;
+END_IF
+{endregion}
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

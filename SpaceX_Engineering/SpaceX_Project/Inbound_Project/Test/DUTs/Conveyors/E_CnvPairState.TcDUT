@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="E_CnvPairState" Id="{45c6793c-a8ca-434a-818f-fabe7652cb0e}">
+    <Declaration><![CDATA[// State of the conveyor pair control (FB_Cnv_PairControl): manual jog and semi-auto transfer
+// of one pallet from device A (source) to device B (target).
+{attribute 'qualified_only'}
+TYPE E_CnvPairState :
+(
+    Idle := 0,                  // No motion requested
+    Jog := 10,                  // Manual: one hold-to-run button pressed
+    TransferStartTarget := 20,  // Semi-auto: target B started, waits until its motor turns
+    TransferRunning := 30,      // Semi-auto: A and B run, wait for the arrival sensor of B
+    TransferRunOn := 40,        // Semi-auto: arrival sensor seen, run-on time
+    TransferDone := 50,         // Semi-auto: transfer finished, motors stopped
+    Fault := 900                // Stopped by a supervision fault, left with RESET
+) UINT;
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

@@ -1,0 +1,590 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Cnv_PairControl" Id="{32dcf326-7596-41f5-8939-8d9ecf76249e}" SpecialFunc="None">
+    <Declaration><![CDATA[// Manual and semi-auto control of two conveyors of one screen (CNV or Carrousel):
+// jog of each conveyor, jog of both together and a one-touch transfer of one pallet
+// from device A (source) to device B (target).
+// Source: SEW manual 33959862 "MOVIKIT Positioning, Velocity", chapter 9 (PO 1.0/1.1/1.7, PO 2..4).
+//
+// This block decides the motion of the two selected conveyors only. It does NOT access
+// Control, IO or the drives: the screen owner FB (FB_CNV_ManualPair, FB_Carousel_ManualPair)
+// passes the feedback in i_astDevice and sends q_astRequest to FB_SEW_VelocityDrive.
+// Drive feedback is evaluated from the previous call of the drive FB (one PLC cycle).
+//
+// Behavior:
+//  - Selection: a touched tile (io_stCommand.iTap) selects A, then B; touching a selected tile
+//    deselects it. The selection is locked while a motion is active.
+//  - A -> B is a pair only when it is in i_astPair (neighbours, directions, arrival sensor).
+//  - Manual: hold-to-run JOG A, JOG B (one conveyor) or JOG A+B / A+B reverse (pair) with
+//    iManualSpeed. Only one button at a time; all buttons released once before a jog is
+//    accepted (armed); max continuous time tJogMaxTime.
+//  - Semi-auto: one touch on TRANSFER starts B, then A when B turns; both stop when the
+//    arrival sensor of B is reached (+ tRunOnAfterArrival). Watchdogs tTargetStartTimeout and
+//    tTransferTimeout. Start only with a pallet on A, B free and both bSemiAllowed.
+//  - STOP stops a transfer with the ramp. No automatic restart after stop, fault or lost permission.
+//
+// Safety-related behavior:
+//  - This is not a safety function. STO and the safety stops act in the drives / TwinSAFE.
+//  - A drive that is not ready or a lost semi-auto permission stops the transfer (Fault).
+//  - Enable is kept after start is removed only until the motor stopped (max STOP_HOLD_TIME),
+//    so the drive stops with the fieldbus ramp and not with the emergency stop ramp.
+FUNCTION_BLOCK FB_Cnv_PairControl
+VAR_INPUT
+    i_astDevice : ARRAY[0..GVL_Cnv_Const.MAX_PAIR_DEVICE] OF ST_CnvAxisFeedback;  // Per screen device index
+    i_astPair : ARRAY[1..GVL_Cnv_Const.MAX_TRANSFER_PAIR] OF ST_CnvTransferPair;  // Allowed transfers
+    i_stSettings : ST_CnvPairSettings;                                            // Speeds, ramps, times
+END_VAR
+VAR_IN_OUT
+    io_stCommand : ST_HMI_CnvPairCommand;   // HMI commands; iTap is reset by this block
+END_VAR
+VAR_OUTPUT
+    q_astRequest : ARRAY[0..GVL_Cnv_Const.MAX_PAIR_DEVICE] OF ST_CnvAxisRequest;  // To FB_SEW_VelocityDrive
+    q_stStatus : ST_HMI_CnvPairStatus;      // To the screen
+
+    q_bBusy : BOOL;                         // Jog or transfer active
+    q_bError : BOOL;                        // Fault state
+    q_udiErrorId : UDINT;                   // ERROR_ID_* below
+    q_eState : E_CnvPairState;
+END_VAR
+VAR
+    // Selection
+    iDeviceA : INT := GVL_Cnv_Const.NO_DEVICE;     // Source
+    iDeviceB : INT := GVL_Cnv_Const.NO_DEVICE;     // Target
+    iTapped : INT;
+    iIdxA : INT;                                   // iDeviceA limited to the array bounds
+    iIdxB : INT;                                   // iDeviceB limited to the array bounds
+    iPair : INT;                                   // 0 = A -> B not allowed
+    iIdxPair : INT;                                // iPair limited to the array bounds
+    bSelectionLocked : BOOL;
+    bSelectionChanged : BOOL;
+
+    // Mode
+    bModeSemi : BOOL;                              // FALSE = manual
+    bModeChanged : BOOL;
+
+    // Conditions
+    bAValid : BOOL;
+    bBValid : BOOL;
+    bAReady : BOOL;
+    bBReady : BOOL;
+    bAManualSpeedOk : BOOL;
+    bBManualSpeedOk : BOOL;
+    bATransferSpeedOk : BOOL;
+    bBTransferSpeedOk : BOOL;
+    bSemiAllowed : BOOL;
+    bSourceHasPallet : BOOL;
+    bTargetArrived : BOOL;
+    bTransferAllowed : BOOL;
+    bTransferPermission : BOOL;
+
+    // Jog
+    iJogButtons : INT;
+    bJogArmed : BOOL;
+    iJogDirA : INT;
+    iJogDirB : INT;
+    bJogAOk : BOOL;
+    bJogBOk : BOOL;
+    bJogRequestValid : BOOL;
+    tJogMax : TIME;
+
+    // State machine
+    eState : E_CnvPairState;
+    eStateLast : E_CnvPairState;
+    tStatePreset : TIME;
+    udiErrorId : UDINT;
+    sFaultText : STRING(80);
+
+    // Motion from the state
+    iRunDirA : INT;
+    iRunDirB : INT;
+    iRunSpeedA : INT;
+    iRunSpeedB : INT;
+    bStartRequest : BOOL;
+    iSpeedRequest : INT;
+    abEnableHold : ARRAY[0..GVL_Cnv_Const.MAX_PAIR_DEVICE] OF BOOL;
+    i : INT;
+
+    // Edges
+    rtrigStart : R_TRIG;
+    rtrigStop : R_TRIG;
+    rtrigReset : R_TRIG;
+    rtrigModeManual : R_TRIG;
+    rtrigModeSemi : R_TRIG;
+    rtrigClear : R_TRIG;
+
+    // Timers
+    tonStateTime : TON;
+    tonJogMax : TON;
+    atonStopHold : ARRAY[0..GVL_Cnv_Const.MAX_PAIR_DEVICE] OF TON;
+END_VAR
+VAR CONSTANT
+    STOP_HOLD_TIME : TIME := T#5S;                    // Max enable after start removed (ramp stop)
+    JOG_MAX_DEFAULT : TIME := T#60S;                  // Used when tJogMaxTime is not configured
+    STATE_NO_TIMEOUT : TIME := T#24H;                 // Preset of states without supervision
+    ERROR_ID_TARGET_START : UDINT := 16#FFFF0101;     // B did not turn within tTargetStartTimeout
+    ERROR_ID_TRANSFER_TIMEOUT : UDINT := 16#FFFF0102; // Arrival sensor of B not reached in time
+    ERROR_ID_PERMISSION_LOST : UDINT := 16#FFFF0103;  // Drive not ready or semi-auto permission lost
+    ERROR_ID_INVALID_STATE : UDINT := 16#FFFF01FF;    // Unknown state value
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[{region "Edge detection"}
+rtrigStart(CLK := io_stCommand.bStartTransfer);
+rtrigStop(CLK := io_stCommand.bStop);
+rtrigReset(CLK := io_stCommand.bReset);
+rtrigModeManual(CLK := io_stCommand.bModeManual);
+rtrigModeSemi(CLK := io_stCommand.bModeSemi);
+rtrigClear(CLK := io_stCommand.bClearSelection);
+{endregion}
+
+{region "Selection - tile touched on the screen"}
+// The selection changes only while nothing moves (a transfer keeps its pair).
+bSelectionLocked := (eState <> E_CnvPairState.Idle)
+                    AND (eState <> E_CnvPairState.TransferDone)
+                    AND (eState <> E_CnvPairState.Fault);
+bSelectionChanged := FALSE;
+
+iTapped := io_stCommand.iTap;
+io_stCommand.iTap := GVL_Cnv_Const.NO_DEVICE;
+
+IF (iTapped >= 0) AND (iTapped <= GVL_Cnv_Const.MAX_PAIR_DEVICE) AND NOT bSelectionLocked THEN
+    IF i_astDevice[iTapped].bAvailable THEN
+        IF iTapped = iDeviceA THEN
+            // Deselect A: B (if any) becomes A
+            iDeviceA := iDeviceB;
+            iDeviceB := GVL_Cnv_Const.NO_DEVICE;
+        ELSIF iTapped = iDeviceB THEN
+            iDeviceB := GVL_Cnv_Const.NO_DEVICE;
+        ELSIF iDeviceA = GVL_Cnv_Const.NO_DEVICE THEN
+            iDeviceA := iTapped;
+        ELSE
+            // Second device, or replaces the previous B
+            iDeviceB := iTapped;
+        END_IF
+        bSelectionChanged := TRUE;
+    END_IF
+END_IF
+
+IF rtrigClear.Q AND NOT bSelectionLocked THEN
+    iDeviceA := GVL_Cnv_Const.NO_DEVICE;
+    iDeviceB := GVL_Cnv_Const.NO_DEVICE;
+    bSelectionChanged := TRUE;
+END_IF
+
+// Indexes are limited to the array bounds; bAValid / bBValid tell whether they are real.
+iIdxA := LIMIT(0, iDeviceA, GVL_Cnv_Const.MAX_PAIR_DEVICE);
+iIdxB := LIMIT(0, iDeviceB, GVL_Cnv_Const.MAX_PAIR_DEVICE);
+bAValid := (iDeviceA = iIdxA) AND i_astDevice[iIdxA].bAvailable;
+bBValid := (iDeviceB = iIdxB) AND i_astDevice[iIdxB].bAvailable;
+
+// Allowed pair A -> B
+iPair := 0;
+IF bAValid AND bBValid THEN
+    FOR i := 1 TO GVL_Cnv_Const.MAX_TRANSFER_PAIR DO
+        IF (iPair = 0)
+           AND (i_astPair[i].iSource = iDeviceA)
+           AND (i_astPair[i].iTarget = iDeviceB)
+           AND (i_astPair[i].iSourceDirection <> 0)
+           AND (i_astPair[i].iTargetDirection <> 0)
+        THEN
+            iPair := i;
+        END_IF
+    END_FOR
+END_IF
+iIdxPair := LIMIT(1, iPair, GVL_Cnv_Const.MAX_TRANSFER_PAIR);
+{endregion}
+
+{region "Mode - manual / semi-auto"}
+bModeChanged := FALSE;
+IF NOT bSelectionLocked THEN
+    IF rtrigModeManual.Q AND bModeSemi THEN
+        bModeSemi := FALSE;
+        bModeChanged := TRUE;
+    ELSIF rtrigModeSemi.Q AND NOT bModeSemi THEN
+        bModeSemi := TRUE;
+        bModeChanged := TRUE;
+    END_IF
+END_IF
+{endregion}
+
+{region "Conditions"}
+bAReady := bAValid AND i_astDevice[iIdxA].bDriveReady AND NOT i_astDevice[iIdxA].bDriveError;
+bBReady := bBValid AND i_astDevice[iIdxB].bDriveReady AND NOT i_astDevice[iIdxB].bDriveError;
+
+// Settings: 0 = not configured, the conveyor does not move in that function.
+bAManualSpeedOk := (i_stSettings.astDevice[iIdxA].iManualSpeed > 0)
+                   AND (i_stSettings.astDevice[iIdxA].uiAcceleration > 0)
+                   AND (i_stSettings.astDevice[iIdxA].uiDeceleration > 0);
+bBManualSpeedOk := (i_stSettings.astDevice[iIdxB].iManualSpeed > 0)
+                   AND (i_stSettings.astDevice[iIdxB].uiAcceleration > 0)
+                   AND (i_stSettings.astDevice[iIdxB].uiDeceleration > 0);
+bATransferSpeedOk := (i_stSettings.astDevice[iIdxA].iTransferSpeed > 0)
+                     AND (i_stSettings.astDevice[iIdxA].uiAcceleration > 0)
+                     AND (i_stSettings.astDevice[iIdxA].uiDeceleration > 0);
+bBTransferSpeedOk := (i_stSettings.astDevice[iIdxB].iTransferSpeed > 0)
+                     AND (i_stSettings.astDevice[iIdxB].uiAcceleration > 0)
+                     AND (i_stSettings.astDevice[iIdxB].uiDeceleration > 0);
+
+bSemiAllowed := bAValid
+                AND bBValid
+                AND i_astDevice[iIdxA].bSemiAllowed
+                AND i_astDevice[iIdxB].bSemiAllowed;
+
+bSourceHasPallet := bAValid
+                    AND (i_astDevice[iIdxA].bSensorForward OR i_astDevice[iIdxA].bSensorBackward);
+
+IF i_astPair[iIdxPair].bArrivalAtForward THEN
+    bTargetArrived := bBValid AND i_astDevice[iIdxB].bSensorForward;
+ELSE
+    bTargetArrived := bBValid AND i_astDevice[iIdxB].bSensorBackward;
+END_IF
+
+bTransferAllowed := bModeSemi
+                    AND (iPair > 0)
+                    AND bAReady
+                    AND bBReady
+                    AND bATransferSpeedOk
+                    AND bBTransferSpeedOk
+                    AND bSemiAllowed
+                    AND bSourceHasPallet
+                    AND NOT bTargetArrived;
+
+// While a transfer runs (the pallet leaves A, so no pallet check on A)
+bTransferPermission := bModeSemi
+                       AND (iPair > 0)
+                       AND bAReady
+                       AND bBReady
+                       AND bSemiAllowed;
+{endregion}
+
+{region "Jog - hold-to-run, one button at a time, armed"}
+iJogButtons := BOOL_TO_INT(io_stCommand.bJogAForward)
+               + BOOL_TO_INT(io_stCommand.bJogABackward)
+               + BOOL_TO_INT(io_stCommand.bJogBForward)
+               + BOOL_TO_INT(io_stCommand.bJogBBackward)
+               + BOOL_TO_INT(io_stCommand.bJogPair)
+               + BOOL_TO_INT(io_stCommand.bJogPairReverse);
+
+// A held button is accepted only after all buttons were released once.
+IF bSelectionChanged OR bModeChanged OR (eState = E_CnvPairState.Fault) THEN
+    bJogArmed := FALSE;
+ELSIF iJogButtons = 0 THEN
+    bJogArmed := TRUE;
+END_IF
+
+iJogDirA := 0;
+iJogDirB := 0;
+// Two or more buttons pressed together give no motion.
+IF iJogButtons = 1 THEN
+    IF io_stCommand.bJogAForward THEN
+        iJogDirA := 1;
+    ELSIF io_stCommand.bJogABackward THEN
+        iJogDirA := -1;
+    ELSIF io_stCommand.bJogBForward THEN
+        iJogDirB := 1;
+    ELSIF io_stCommand.bJogBBackward THEN
+        iJogDirB := -1;
+    ELSIF io_stCommand.bJogPair AND (iPair > 0) THEN
+        iJogDirA := SEL(i_astPair[iIdxPair].iSourceDirection > 0, -1, 1);
+        iJogDirB := SEL(i_astPair[iIdxPair].iTargetDirection > 0, -1, 1);
+    ELSIF io_stCommand.bJogPairReverse AND (iPair > 0) THEN
+        iJogDirA := SEL(i_astPair[iIdxPair].iSourceDirection > 0, 1, -1);
+        iJogDirB := SEL(i_astPair[iIdxPair].iTargetDirection > 0, 1, -1);
+    END_IF
+END_IF
+
+bJogAOk := bAReady AND bAManualSpeedOk;
+bJogBOk := bBReady AND bBManualSpeedOk;
+
+bJogRequestValid := NOT bModeSemi
+                    AND bJogArmed
+                    AND ((iJogDirA <> 0) OR (iJogDirB <> 0))
+                    AND ((iJogDirA = 0) OR bJogAOk)
+                    AND ((iJogDirB = 0) OR bJogBOk);
+
+IF i_stSettings.tJogMaxTime > T#0MS THEN
+    tJogMax := i_stSettings.tJogMaxTime;
+ELSE
+    tJogMax := JOG_MAX_DEFAULT;
+END_IF
+tonJogMax(IN := (eState = E_CnvPairState.Jog), PT := tJogMax);
+{endregion}
+
+{region "State machine"}
+CASE eState OF
+    E_CnvPairState.TransferStartTarget:
+        tStatePreset := i_stSettings.tTargetStartTimeout;
+    E_CnvPairState.TransferRunning:
+        tStatePreset := i_stSettings.tTransferTimeout;
+    E_CnvPairState.TransferRunOn:
+        tStatePreset := i_stSettings.tRunOnAfterArrival;
+ELSE
+    tStatePreset := STATE_NO_TIMEOUT;
+END_CASE
+
+// State timer restarts on every state change.
+tonStateTime(IN := (eState = eStateLast), PT := tStatePreset);
+eStateLast := eState;
+
+CASE eState OF
+    E_CnvPairState.Idle:
+        IF bJogRequestValid THEN
+            eState := E_CnvPairState.Jog;
+        ELSIF rtrigStart.Q AND bTransferAllowed THEN
+            eState := E_CnvPairState.TransferStartTarget;
+        END_IF
+
+    E_CnvPairState.Jog:
+        IF NOT bJogRequestValid THEN
+            eState := E_CnvPairState.Idle;
+        ELSIF tonJogMax.Q THEN
+            // Max jog time: stop and wait until the button is released
+            bJogArmed := FALSE;
+            eState := E_CnvPairState.Idle;
+        END_IF
+
+    E_CnvPairState.TransferStartTarget:
+        IF rtrigStop.Q THEN
+            eState := E_CnvPairState.Idle;
+        ELSIF NOT bTransferPermission THEN
+            udiErrorId := ERROR_ID_PERMISSION_LOST;
+            eState := E_CnvPairState.Fault;
+        ELSIF i_astDevice[iIdxB].bMotorTurning THEN
+            eState := E_CnvPairState.TransferRunning;
+        ELSIF tonStateTime.Q THEN
+            udiErrorId := ERROR_ID_TARGET_START;
+            eState := E_CnvPairState.Fault;
+        END_IF
+
+    E_CnvPairState.TransferRunning:
+        IF rtrigStop.Q THEN
+            eState := E_CnvPairState.Idle;
+        ELSIF NOT bTransferPermission THEN
+            udiErrorId := ERROR_ID_PERMISSION_LOST;
+            eState := E_CnvPairState.Fault;
+        ELSIF bTargetArrived THEN
+            eState := E_CnvPairState.TransferRunOn;
+        ELSIF tonStateTime.Q THEN
+            udiErrorId := ERROR_ID_TRANSFER_TIMEOUT;
+            eState := E_CnvPairState.Fault;
+        END_IF
+
+    E_CnvPairState.TransferRunOn:
+        IF rtrigStop.Q THEN
+            eState := E_CnvPairState.Idle;
+        ELSIF NOT bTransferPermission THEN
+            udiErrorId := ERROR_ID_PERMISSION_LOST;
+            eState := E_CnvPairState.Fault;
+        ELSIF tonStateTime.Q THEN
+            eState := E_CnvPairState.TransferDone;
+        END_IF
+
+    E_CnvPairState.TransferDone:
+        IF bSelectionChanged OR bModeChanged OR (iJogButtons > 0) THEN
+            eState := E_CnvPairState.Idle;
+        ELSIF rtrigStart.Q AND bTransferAllowed THEN
+            eState := E_CnvPairState.TransferStartTarget;
+        END_IF
+
+    E_CnvPairState.Fault:
+        // Supervision faults only; drive faults are reset in the drive (same RESET button).
+        IF rtrigReset.Q THEN
+            udiErrorId := 0;
+            eState := E_CnvPairState.Idle;
+        END_IF
+
+ELSE
+    udiErrorId := ERROR_ID_INVALID_STATE;
+    eState := E_CnvPairState.Fault;
+END_CASE
+{endregion}
+
+{region "Motion from the state"}
+iRunDirA := 0;
+iRunDirB := 0;
+iRunSpeedA := 0;
+iRunSpeedB := 0;
+
+CASE eState OF
+    E_CnvPairState.Jog:
+        iRunDirA := iJogDirA;
+        iRunDirB := iJogDirB;
+        iRunSpeedA := i_stSettings.astDevice[iIdxA].iManualSpeed;
+        iRunSpeedB := i_stSettings.astDevice[iIdxB].iManualSpeed;
+
+    E_CnvPairState.TransferStartTarget:
+        // Receiver first (same handshake as the automatic transfers)
+        iRunDirB := SEL(i_astPair[iIdxPair].iTargetDirection > 0, -1, 1);
+        iRunSpeedB := i_stSettings.astDevice[iIdxB].iTransferSpeed;
+
+    E_CnvPairState.TransferRunning, E_CnvPairState.TransferRunOn:
+        iRunDirA := SEL(i_astPair[iIdxPair].iSourceDirection > 0, -1, 1);
+        iRunDirB := SEL(i_astPair[iIdxPair].iTargetDirection > 0, -1, 1);
+        iRunSpeedA := i_stSettings.astDevice[iIdxA].iTransferSpeed;
+        iRunSpeedB := i_stSettings.astDevice[iIdxB].iTransferSpeed;
+END_CASE
+{endregion}
+
+{region "Requests to the drives"}
+FOR i := 0 TO GVL_Cnv_Const.MAX_PAIR_DEVICE DO
+    bStartRequest := FALSE;
+    iSpeedRequest := 0;
+    IF bAValid AND (i = iDeviceA) AND (iRunDirA <> 0) THEN
+        bStartRequest := TRUE;
+        iSpeedRequest := iRunDirA * iRunSpeedA;
+    ELSIF bBValid AND (i = iDeviceB) AND (iRunDirB <> 0) THEN
+        bStartRequest := TRUE;
+        iSpeedRequest := iRunDirB * iRunSpeedB;
+    END_IF
+
+    // Enable stays on after start is removed until the motor stopped (fieldbus ramp),
+    // at most STOP_HOLD_TIME.
+    atonStopHold[i](IN := abEnableHold[i] AND NOT bStartRequest, PT := STOP_HOLD_TIME);
+    IF bStartRequest THEN
+        abEnableHold[i] := TRUE;
+    ELSIF (NOT i_astDevice[i].bMotorTurning) OR atonStopHold[i].Q THEN
+        abEnableHold[i] := FALSE;
+    END_IF
+
+    q_astRequest[i].bEnable := abEnableHold[i];
+    q_astRequest[i].bStart := bStartRequest;
+    q_astRequest[i].iSpeed := iSpeedRequest;
+END_FOR
+{endregion}
+
+{region "Diagnostics"}
+IF eState = E_CnvPairState.Fault THEN
+    IF udiErrorId = ERROR_ID_TARGET_START THEN
+        sFaultText := CONCAT(i_astDevice[iIdxB].sName, ' did not start - RESET');
+    ELSIF udiErrorId = ERROR_ID_TRANSFER_TIMEOUT THEN
+        sFaultText := CONCAT(i_astDevice[iIdxB].sName, ': arrival sensor not reached - RESET');
+    ELSIF udiErrorId = ERROR_ID_PERMISSION_LOST THEN
+        sFaultText := 'Transfer stopped: drive not ready or permission lost - RESET';
+    ELSE
+        sFaultText := 'Pair control fault - RESET';
+    END_IF
+ELSE
+    sFaultText := '';
+END_IF
+{endregion}
+
+{region "Status"}
+q_bBusy := (eState <> E_CnvPairState.Idle)
+           AND (eState <> E_CnvPairState.TransferDone)
+           AND (eState <> E_CnvPairState.Fault);
+q_bError := (eState = E_CnvPairState.Fault);
+q_udiErrorId := udiErrorId;
+q_eState := eState;
+
+q_stStatus.iDeviceA := SEL(bAValid, GVL_Cnv_Const.NO_DEVICE, iDeviceA);
+q_stStatus.iDeviceB := SEL(bBValid, GVL_Cnv_Const.NO_DEVICE, iDeviceB);
+IF bAValid THEN
+    q_stStatus.sNameA := i_astDevice[iIdxA].sName;
+ELSE
+    q_stStatus.sNameA := '-';
+END_IF
+IF bBValid THEN
+    q_stStatus.sNameB := i_astDevice[iIdxB].sName;
+ELSE
+    q_stStatus.sNameB := '-';
+END_IF
+q_stStatus.iPair := iPair;
+q_stStatus.bPairValid := (iPair > 0);
+IF iPair > 0 THEN
+    q_stStatus.sPair := i_astPair[iIdxPair].sName;
+ELSIF bAValid AND bBValid THEN
+    q_stStatus.sPair := CONCAT(CONCAT(CONCAT(i_astDevice[iIdxA].sName, ' -> '), i_astDevice[iIdxB].sName), ' (not allowed)');
+ELSE
+    q_stStatus.sPair := '';
+END_IF
+q_stStatus.bModeManual := NOT bModeSemi;
+q_stStatus.bModeSemi := bModeSemi;
+q_stStatus.eState := eState;
+
+CASE eState OF
+    E_CnvPairState.Idle:
+        q_stStatus.sState := 'Idle';
+    E_CnvPairState.Jog:
+        q_stStatus.sState := 'Jog';
+    E_CnvPairState.TransferStartTarget:
+        q_stStatus.sState := 'Transfer: start B';
+    E_CnvPairState.TransferRunning:
+        q_stStatus.sState := 'Transfer running';
+    E_CnvPairState.TransferRunOn:
+        q_stStatus.sState := 'Transfer run-on';
+    E_CnvPairState.TransferDone:
+        q_stStatus.sState := 'Transfer done';
+    E_CnvPairState.Fault:
+        q_stStatus.sState := 'Fault';
+ELSE
+    q_stStatus.sState := '?';
+END_CASE
+
+q_stStatus.bJogAAvailable := NOT bModeSemi AND bJogAOk AND NOT q_bError;
+q_stStatus.bJogBAvailable := NOT bModeSemi AND bJogBOk AND NOT q_bError;
+q_stStatus.bJogPairAvailable := NOT bModeSemi AND (iPair > 0) AND bJogAOk AND bJogBOk AND NOT q_bError;
+q_stStatus.bTransferAvailable := bTransferAllowed
+                                 AND ((eState = E_CnvPairState.Idle) OR (eState = E_CnvPairState.TransferDone));
+q_stStatus.bJogActive := (eState = E_CnvPairState.Jog);
+q_stStatus.bTransferActive := (eState = E_CnvPairState.TransferStartTarget)
+                              OR (eState = E_CnvPairState.TransferRunning)
+                              OR (eState = E_CnvPairState.TransferRunOn);
+q_stStatus.bTransferDone := (eState = E_CnvPairState.TransferDone);
+q_stStatus.bError := q_bError;
+q_stStatus.udiErrorId := udiErrorId;
+
+// Message: what the operator has to do next (first matching line wins)
+IF q_bError THEN
+    q_stStatus.sMessage := sFaultText;
+ELSIF NOT bAValid THEN
+    q_stStatus.sMessage := 'Touch a conveyor to select A (from)';
+ELSIF NOT bAReady THEN
+    q_stStatus.sMessage := CONCAT(i_astDevice[iIdxA].sName, ': drive not ready (STO, fault or no communication)');
+ELSIF bBValid AND NOT bBReady THEN
+    q_stStatus.sMessage := CONCAT(i_astDevice[iIdxB].sName, ': drive not ready (STO, fault or no communication)');
+ELSIF eState = E_CnvPairState.Jog THEN
+    q_stStatus.sMessage := 'Jog active';
+ELSIF q_stStatus.bTransferActive THEN
+    q_stStatus.sMessage := CONCAT('Transfer running: ', q_stStatus.sPair);
+ELSIF eState = E_CnvPairState.TransferDone THEN
+    q_stStatus.sMessage := 'Transfer done';
+ELSIF NOT bModeSemi THEN
+    IF NOT bAManualSpeedOk THEN
+        q_stStatus.sMessage := CONCAT(i_astDevice[iIdxA].sName, ': manual speed / ramps not set');
+    ELSIF bBValid AND NOT bBManualSpeedOk THEN
+        q_stStatus.sMessage := CONCAT(i_astDevice[iIdxB].sName, ': manual speed / ramps not set');
+    ELSIF (iJogButtons > 0) AND NOT bJogArmed THEN
+        q_stStatus.sMessage := 'Release all JOG buttons';
+    ELSIF NOT bBValid THEN
+        q_stStatus.sMessage := 'Manual: hold JOG A, or touch a second conveyor for B (to)';
+    ELSIF iPair = 0 THEN
+        q_stStatus.sMessage := 'Manual: JOG A / JOG B only - A -> B is not an allowed transfer';
+    ELSE
+        q_stStatus.sMessage := 'Manual: hold a JOG button';
+    END_IF
+ELSE
+    IF NOT bBValid THEN
+        q_stStatus.sMessage := 'Semi-auto: touch a second conveyor for B (to)';
+    ELSIF iPair = 0 THEN
+        q_stStatus.sMessage := 'A -> B is not an allowed transfer';
+    ELSIF NOT bATransferSpeedOk THEN
+        q_stStatus.sMessage := CONCAT(i_astDevice[iIdxA].sName, ': transfer speed / ramps not set');
+    ELSIF NOT bBTransferSpeedOk THEN
+        q_stStatus.sMessage := CONCAT(i_astDevice[iIdxB].sName, ': transfer speed / ramps not set');
+    ELSIF NOT i_astDevice[iIdxA].bSemiAllowed THEN
+        q_stStatus.sMessage := CONCAT('A: ', i_astDevice[iIdxA].sSemiBlocked);
+    ELSIF NOT i_astDevice[iIdxB].bSemiAllowed THEN
+        q_stStatus.sMessage := CONCAT('B: ', i_astDevice[iIdxB].sSemiBlocked);
+    ELSIF NOT bSourceHasPallet THEN
+        q_stStatus.sMessage := CONCAT('No pallet detected on ', i_astDevice[iIdxA].sName);
+    ELSIF bTargetArrived THEN
+        q_stStatus.sMessage := CONCAT(i_astDevice[iIdxB].sName, ' is occupied');
+    ELSE
+        q_stStatus.sMessage := 'Semi-auto: press TRANSFER';
+    END_IF
+END_IF
+{endregion}
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

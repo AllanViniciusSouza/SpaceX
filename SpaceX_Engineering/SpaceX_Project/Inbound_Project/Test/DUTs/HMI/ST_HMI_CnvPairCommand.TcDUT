@@ -1,0 +1,25 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_HMI_CnvPairCommand" Id="{bc823e66-addd-495b-b8d6-9060e7e6fbe4}">
+    <Declaration><![CDATA[// HMI -> PLC: commands of the conveyor pair control on the screens CNV / Carrousel.
+// Read by FB_Cnv_PairControl. Tap buttons except the JOG buttons (hold-to-run).
+TYPE ST_HMI_CnvPairCommand :
+STRUCT
+    iTap : INT := -1;            // Device tile touched (screen device index), -1 = none; reset by the PLC
+    bClearSelection : BOOL;      // Clear A and B
+    bModeManual : BOOL;
+    bModeSemi : BOOL;
+    bJogAForward : BOOL;         // Hold-to-run, manual
+    bJogABackward : BOOL;        // Hold-to-run, manual
+    bJogBForward : BOOL;         // Hold-to-run, manual
+    bJogBBackward : BOOL;        // Hold-to-run, manual
+    bJogPair : BOOL;             // Hold-to-run, manual: A and B in the transfer direction A -> B
+    bJogPairReverse : BOOL;      // Hold-to-run, manual: A and B against the transfer direction
+    bStartTransfer : BOOL;       // Semi-auto: start the transfer A -> B
+    bStop : BOOL;                // Software stop with ramp (not an emergency stop)
+    bReset : BOOL;               // Reset of the pair fault and of the drive faults of the screen
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

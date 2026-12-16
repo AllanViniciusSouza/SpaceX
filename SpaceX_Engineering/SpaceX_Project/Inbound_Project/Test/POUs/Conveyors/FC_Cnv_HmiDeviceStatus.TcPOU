@@ -1,0 +1,75 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FC_Cnv_HmiDeviceStatus" Id="{6d071140-5b3a-465e-bdd4-2ed012329995}" SpecialFunc="None">
+    <Declaration><![CDATA[// Builds the HMI status of one conveyor of the screens CNV / Carrousel (list row and the
+// A / B detail) from the drive status and the pair control status.
+//
+// Read-only towards the drive and pair FBs. Called by FB_CNV_ManualPair and
+// FB_Carousel_ManualPair. Device-specific fields (shuttle high, lift) are set by the caller.
+// Speeds are MOVISUITE user units (PO 2 / PI 2) until the scaling to % is confirmed,
+// even though the HMI fields are named *_pct.
+FUNCTION FC_Cnv_HmiDeviceStatus : ST_HMI_ConveyorStatus
+VAR_INPUT
+    i_sName : STRING(20);                    // Device name without role
+    i_iDevice : INT;                         // Screen device index
+    i_stPairStatus : ST_HMI_CnvPairStatus;   // Selection, mode and state of the pair control
+    i_stDriveStatus : ST_SEW_VelocityStatus; // FB_SEW_VelocityDrive.q_stStatus
+    i_bDriveReady : BOOL;                    // FB_SEW_VelocityDrive.q_bReady
+    i_bDriveError : BOOL;                    // FB_SEW_VelocityDrive.q_bError
+    i_stRequest : ST_CnvAxisRequest;         // FB_Cnv_PairControl.q_astRequest[i_iDevice]
+    i_bSensorForward : BOOL;
+    i_bSensorBackward : BOOL;
+END_VAR
+VAR
+    bIsA : BOOL;
+    bIsB : BOOL;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[bIsA := (i_iDevice = i_stPairStatus.iDeviceA);
+bIsB := (i_iDevice = i_stPairStatus.iDeviceB);
+
+IF bIsA THEN
+    FC_Cnv_HmiDeviceStatus.sName := CONCAT(i_sName, ' (A)');
+ELSIF bIsB THEN
+    FC_Cnv_HmiDeviceStatus.sName := CONCAT(i_sName, ' (B)');
+ELSE
+    FC_Cnv_HmiDeviceStatus.sName := i_sName;
+END_IF
+FC_Cnv_HmiDeviceStatus.bSelected := bIsA OR bIsB;
+
+FC_Cnv_HmiDeviceStatus.bEnabled := i_stDriveStatus.bOutputStageEnabled;
+FC_Cnv_HmiDeviceStatus.bError := i_bDriveError;
+FC_Cnv_HmiDeviceStatus.bWarning := i_stDriveStatus.bWarning;
+FC_Cnv_HmiDeviceStatus.bStopped := NOT i_stDriveStatus.bMotorTurning;
+FC_Cnv_HmiDeviceStatus.bRunning := i_stDriveStatus.bMotorTurning;
+FC_Cnv_HmiDeviceStatus.bReadyForTask := i_bDriveReady;
+FC_Cnv_HmiDeviceStatus.bOccupied := i_bSensorForward OR i_bSensorBackward;
+FC_Cnv_HmiDeviceStatus.bModeManual := i_stPairStatus.bModeManual;
+FC_Cnv_HmiDeviceStatus.bModeSemi := i_stPairStatus.bModeSemi;
+FC_Cnv_HmiDeviceStatus.bModeAuto := FALSE;
+FC_Cnv_HmiDeviceStatus.bForwardSensor := i_bSensorForward;
+FC_Cnv_HmiDeviceStatus.bBackwardSensor := i_bSensorBackward;
+
+IF NOT i_stDriveStatus.bMotorTurning THEN
+    FC_Cnv_HmiDeviceStatus.sMotorDirection := 'Stopped';
+ELSIF i_stDriveStatus.iActualSpeed >= 0 THEN
+    FC_Cnv_HmiDeviceStatus.sMotorDirection := 'Forward';
+ELSE
+    FC_Cnv_HmiDeviceStatus.sMotorDirection := 'Backward';
+END_IF
+
+// User units until the MOVISUITE scaling is confirmed (see header).
+FC_Cnv_HmiDeviceStatus.iSpeedRequested_pct := i_stRequest.iSpeed;
+FC_Cnv_HmiDeviceStatus.iSpeedActual_pct := i_stDriveStatus.iActualSpeed;
+FC_Cnv_HmiDeviceStatus.rTorque_pct := INT_TO_REAL(i_stDriveStatus.iActualTorque_0p1pct) / 10.0;  // PI 4 in 0.1 %
+
+IF bIsA OR bIsB THEN
+    FC_Cnv_HmiDeviceStatus.uiStateMachine := TO_UINT(i_stPairStatus.eState);
+ELSE
+    FC_Cnv_HmiDeviceStatus.uiStateMachine := 0;
+END_IF
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

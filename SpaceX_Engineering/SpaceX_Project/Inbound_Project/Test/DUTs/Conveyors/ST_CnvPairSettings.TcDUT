@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_CnvPairSettings" Id="{19654257-f12d-4515-b89a-94a0430135f6}">
+    <Declaration><![CDATA[// Settings of the conveyor pair control of one screen (GVL_HMI_CNV / GVL_HMI_Carousel
+// .stPairSettings, PERSISTENT). Validated by FB_Cnv_PairControl.
+TYPE ST_CnvPairSettings :
+STRUCT
+    astDevice : ARRAY[0..GVL_Cnv_Const.MAX_PAIR_DEVICE] OF ST_CnvAxisManualSettings; // Per screen device index
+    tJogMaxTime : TIME := T#60S;           // Max continuous jog; the button must be released afterwards
+    tTargetStartTimeout : TIME := T#3S;    // Semi-auto: max time until B turns, then A starts
+    tTransferTimeout : TIME := T#30S;      // Semi-auto: max time until the arrival sensor of B
+    tRunOnAfterArrival : TIME := T#0MS;    // Semi-auto: A and B keep running after the arrival sensor
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

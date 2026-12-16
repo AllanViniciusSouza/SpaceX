@@ -13,6 +13,10 @@ VAR
     // one pulse per rising edge.
     rtSafetyReset : R_TRIG;
     tpSafetyReset : TP;
+    // Conveyor screens: manual jog and semi-auto transfer of two selected conveyors.
+    // Only writers of the conveyor drive PO words until the automatic conveyor FBs are added.
+    fbCnvManualPair : FB_CNV_ManualPair;            // Screen CNV: ECnv + LCnv[1..6]
+    fbCarouselManualPair : FB_Carousel_ManualPair;  // Screen Carrousel: popup transfer, rollers, chain, TBCnv
 END_VAR
 ]]></Declaration>
     <Implementation>
@@ -46,6 +50,12 @@ Control.Gate_Lock.byLockControlRaw := fbGateLock.q_byLockControlRaw;
 rtSafetyReset(CLK := GVL_HMI_System.stCommand.bSafetyReset OR fbGateLock.q_bResetRequest);
 tpSafetyReset(IN := rtSafetyReset.Q, PT := T#500MS);
 Control.SafetyReset := tpSafetyReset.Q;
+
+// Conveyor screens CNV and Carrousel: manual jog / semi-auto transfer of two selected conveyors.
+// Each block owns the drives of its screen (FB_SEW_VelocityDrive) and writes GVL_HMI_CNV /
+// GVL_HMI_Carousel. When the automatic conveyor FBs are added, select one owner per drive here.
+fbCnvManualPair();
+fbCarouselManualPair();
 
 // TEST ONLY - two sources can write the VTD process outputs, only one at a time:
 //  - the raw write of the process data screen is refused (its HMI toggle is reset)
@@ -84,6 +94,10 @@ FC_VTD_PdHmiUpdateStatus(
 // PO really sent to the drive (raw write or manual control).
 GVL_HMI_VTD.stPdStatus.aProcessOutputSent := Control.VTD.Motor.aProcessOutput;
 GVL_HMI_VTD.stManualStatus := fbVtdManualControl.q_stStatus;
+// Screen VTD: levels, stoppers, pallet and platform animation (display only).
+FC_VTD_HmiUpdateStatus(
+    i_diActualPosition := fbVtdManualControl.q_stStatus.stDrive.diActualPosition,
+    io_stStatus := GVL_HMI_VTD.stStatus);
 GVL_HMI_System.stStatus.bSafetyResetActive := tpSafetyReset.Q;
 FC_Gate_HmiUpdateStatus(
     io_fbGateLock := fbGateLock,

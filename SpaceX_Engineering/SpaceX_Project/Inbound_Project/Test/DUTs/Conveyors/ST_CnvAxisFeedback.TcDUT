@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_CnvAxisFeedback" Id="{60ee7307-05d9-4acf-b607-5f7eae249bf4}">
+    <Declaration><![CDATA[// Feedback of one conveyor for FB_Cnv_PairControl. Written by the screen owner FB
+// (FB_CNV_ManualPair, FB_Carousel_ManualPair) from FB_SEW_VelocityDrive and Control.
+TYPE ST_CnvAxisFeedback :
+STRUCT
+    sName : STRING(20);          // Device name on the screen
+    bAvailable : BOOL;           // Velocity conveyor that can be selected (FALSE: no device, turntable)
+    bDriveReady : BOOL;          // FB_SEW_VelocityDrive.q_bReady
+    bDriveError : BOOL;          // FB_SEW_VelocityDrive.q_bError
+    bMotorTurning : BOOL;        // PI 1.4 Motor turning
+    bSensorForward : BOOL;       // Pallet at the forward end (popup: pallet present)
+    bSensorBackward : BOOL;      // Pallet at the backward end (popup: pallet present)
+    bSemiAllowed : BOOL;         // Extra permission for semi-auto (VTD docked at the level, lift up, ...)
+    sSemiBlocked : STRING(40);   // Reason shown on the screen when bSemiAllowed = FALSE
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

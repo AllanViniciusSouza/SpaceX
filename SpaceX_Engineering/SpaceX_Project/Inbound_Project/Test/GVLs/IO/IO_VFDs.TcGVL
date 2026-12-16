@@ -37,7 +37,237 @@ VAR_GLOBAL
     VTD_WcState AT %I* : BOOL; // VTD > WcState > WcState (TRUE = data invalid)
     VTD_EcState AT %I* : UINT; // VTD > InfoData > State (8 = OP)
 	
-	//----------------------------------------------------EXTRACTOR CONVEYOR
+	//---------------------------------------------------- CONVEYOR DRIVES (MOVIKIT Velocity Drive)
+    // MOVI-C Decentralized Electronics, PDO "16 PD" in SpaceX tsproj; MOVIKIT Velocity uses PD 1..5
+    // (basic 5 PD profile, SEW manual 33959862 chapter 9.5) - confirm the PD assignment in MOVISUITE.
+    // Raw 16-bit UINT data. Link each variable in TwinCAT XAE to the channel with the same number:
+    // Inputs 16 PD (16#1A00 / object 16#7000:nn), Outputs 16 PD (16#1600 / object 16#6000:nn),
+    // WcState > WcState and InfoData > State of the same box. Not linked yet.
+    // Read only by FC Inputs / written only by FC Outputs. Box name -> drive name: claude/Nomes_Drives_MOVISUITE.md.
+
+    // Extractor (on the VTD) - box CVTD, drive 16VFD1_ECnv.
+    ECnv_PI_01 AT %I* : UINT; // PI 1, 16#7000:01 - Status word
+    ECnv_PI_02 AT %I* : UINT; // PI 2, 16#7000:02 - Actual speed
+    ECnv_PI_03 AT %I* : UINT; // PI 3, 16#7000:03 - Fault/subfault
+    ECnv_PI_04 AT %I* : UINT; // PI 4, 16#7000:04 - Torque
+    ECnv_PI_05 AT %I* : UINT; // PI 5, 16#7000:05 - Digital inputs
+    ECnv_PO_01 AT %Q* : UINT; // PO 1, 16#6000:01 - Control word
+    ECnv_PO_02 AT %Q* : UINT; // PO 2, 16#6000:02 - Setpoint speed
+    ECnv_PO_03 AT %Q* : UINT; // PO 3, 16#6000:03 - Acceleration
+    ECnv_PO_04 AT %Q* : UINT; // PO 4, 16#6000:04 - Deceleration
+    ECnv_PO_05 AT %Q* : UINT; // PO 5, 16#6000:05 - Digital outputs
+    ECnv_WcState AT %I* : BOOL; // WcState (TRUE = data invalid)
+    ECnv_EcState AT %I* : UINT; // InfoData.State (8 = OP)
+
+    // Buffer level 1 - box C1001, drive 17VFD1_LCnv1.
+    LCnv1_PI_01 AT %I* : UINT; // PI 1, 16#7000:01 - Status word
+    LCnv1_PI_02 AT %I* : UINT; // PI 2, 16#7000:02 - Actual speed
+    LCnv1_PI_03 AT %I* : UINT; // PI 3, 16#7000:03 - Fault/subfault
+    LCnv1_PI_04 AT %I* : UINT; // PI 4, 16#7000:04 - Torque
+    LCnv1_PI_05 AT %I* : UINT; // PI 5, 16#7000:05 - Digital inputs
+    LCnv1_PO_01 AT %Q* : UINT; // PO 1, 16#6000:01 - Control word
+    LCnv1_PO_02 AT %Q* : UINT; // PO 2, 16#6000:02 - Setpoint speed
+    LCnv1_PO_03 AT %Q* : UINT; // PO 3, 16#6000:03 - Acceleration
+    LCnv1_PO_04 AT %Q* : UINT; // PO 4, 16#6000:04 - Deceleration
+    LCnv1_PO_05 AT %Q* : UINT; // PO 5, 16#6000:05 - Digital outputs
+    LCnv1_WcState AT %I* : BOOL; // WcState (TRUE = data invalid)
+    LCnv1_EcState AT %I* : UINT; // InfoData.State (8 = OP)
+
+    // Buffer level 2 - box C1002, drive 17VFD2_LCnv2.
+    LCnv2_PI_01 AT %I* : UINT; // PI 1, 16#7000:01 - Status word
+    LCnv2_PI_02 AT %I* : UINT; // PI 2, 16#7000:02 - Actual speed
+    LCnv2_PI_03 AT %I* : UINT; // PI 3, 16#7000:03 - Fault/subfault
+    LCnv2_PI_04 AT %I* : UINT; // PI 4, 16#7000:04 - Torque
+    LCnv2_PI_05 AT %I* : UINT; // PI 5, 16#7000:05 - Digital inputs
+    LCnv2_PO_01 AT %Q* : UINT; // PO 1, 16#6000:01 - Control word
+    LCnv2_PO_02 AT %Q* : UINT; // PO 2, 16#6000:02 - Setpoint speed
+    LCnv2_PO_03 AT %Q* : UINT; // PO 3, 16#6000:03 - Acceleration
+    LCnv2_PO_04 AT %Q* : UINT; // PO 4, 16#6000:04 - Deceleration
+    LCnv2_PO_05 AT %Q* : UINT; // PO 5, 16#6000:05 - Digital outputs
+    LCnv2_WcState AT %I* : BOOL; // WcState (TRUE = data invalid)
+    LCnv2_EcState AT %I* : UINT; // InfoData.State (8 = OP)
+
+    // Buffer level 3 - box C1003, drive 17VFD3_LCnv3.
+    LCnv3_PI_01 AT %I* : UINT; // PI 1, 16#7000:01 - Status word
+    LCnv3_PI_02 AT %I* : UINT; // PI 2, 16#7000:02 - Actual speed
+    LCnv3_PI_03 AT %I* : UINT; // PI 3, 16#7000:03 - Fault/subfault
+    LCnv3_PI_04 AT %I* : UINT; // PI 4, 16#7000:04 - Torque
+    LCnv3_PI_05 AT %I* : UINT; // PI 5, 16#7000:05 - Digital inputs
+    LCnv3_PO_01 AT %Q* : UINT; // PO 1, 16#6000:01 - Control word
+    LCnv3_PO_02 AT %Q* : UINT; // PO 2, 16#6000:02 - Setpoint speed
+    LCnv3_PO_03 AT %Q* : UINT; // PO 3, 16#6000:03 - Acceleration
+    LCnv3_PO_04 AT %Q* : UINT; // PO 4, 16#6000:04 - Deceleration
+    LCnv3_PO_05 AT %Q* : UINT; // PO 5, 16#6000:05 - Digital outputs
+    LCnv3_WcState AT %I* : BOOL; // WcState (TRUE = data invalid)
+    LCnv3_EcState AT %I* : UINT; // InfoData.State (8 = OP)
+
+    // Buffer level 4 - box C1004, drive 18VFD1_LCnv4.
+    LCnv4_PI_01 AT %I* : UINT; // PI 1, 16#7000:01 - Status word
+    LCnv4_PI_02 AT %I* : UINT; // PI 2, 16#7000:02 - Actual speed
+    LCnv4_PI_03 AT %I* : UINT; // PI 3, 16#7000:03 - Fault/subfault
+    LCnv4_PI_04 AT %I* : UINT; // PI 4, 16#7000:04 - Torque
+    LCnv4_PI_05 AT %I* : UINT; // PI 5, 16#7000:05 - Digital inputs
+    LCnv4_PO_01 AT %Q* : UINT; // PO 1, 16#6000:01 - Control word
+    LCnv4_PO_02 AT %Q* : UINT; // PO 2, 16#6000:02 - Setpoint speed
+    LCnv4_PO_03 AT %Q* : UINT; // PO 3, 16#6000:03 - Acceleration
+    LCnv4_PO_04 AT %Q* : UINT; // PO 4, 16#6000:04 - Deceleration
+    LCnv4_PO_05 AT %Q* : UINT; // PO 5, 16#6000:05 - Digital outputs
+    LCnv4_WcState AT %I* : BOOL; // WcState (TRUE = data invalid)
+    LCnv4_EcState AT %I* : UINT; // InfoData.State (8 = OP)
+
+    // Buffer level 5 - box C1005, drive 18VFD2_LCnv5.
+    LCnv5_PI_01 AT %I* : UINT; // PI 1, 16#7000:01 - Status word
+    LCnv5_PI_02 AT %I* : UINT; // PI 2, 16#7000:02 - Actual speed
+    LCnv5_PI_03 AT %I* : UINT; // PI 3, 16#7000:03 - Fault/subfault
+    LCnv5_PI_04 AT %I* : UINT; // PI 4, 16#7000:04 - Torque
+    LCnv5_PI_05 AT %I* : UINT; // PI 5, 16#7000:05 - Digital inputs
+    LCnv5_PO_01 AT %Q* : UINT; // PO 1, 16#6000:01 - Control word
+    LCnv5_PO_02 AT %Q* : UINT; // PO 2, 16#6000:02 - Setpoint speed
+    LCnv5_PO_03 AT %Q* : UINT; // PO 3, 16#6000:03 - Acceleration
+    LCnv5_PO_04 AT %Q* : UINT; // PO 4, 16#6000:04 - Deceleration
+    LCnv5_PO_05 AT %Q* : UINT; // PO 5, 16#6000:05 - Digital outputs
+    LCnv5_WcState AT %I* : BOOL; // WcState (TRUE = data invalid)
+    LCnv5_EcState AT %I* : UINT; // InfoData.State (8 = OP)
+
+    // Buffer level 6 - box C1006, drive 18VFD3_LCnv6.
+    LCnv6_PI_01 AT %I* : UINT; // PI 1, 16#7000:01 - Status word
+    LCnv6_PI_02 AT %I* : UINT; // PI 2, 16#7000:02 - Actual speed
+    LCnv6_PI_03 AT %I* : UINT; // PI 3, 16#7000:03 - Fault/subfault
+    LCnv6_PI_04 AT %I* : UINT; // PI 4, 16#7000:04 - Torque
+    LCnv6_PI_05 AT %I* : UINT; // PI 5, 16#7000:05 - Digital inputs
+    LCnv6_PO_01 AT %Q* : UINT; // PO 1, 16#6000:01 - Control word
+    LCnv6_PO_02 AT %Q* : UINT; // PO 2, 16#6000:02 - Setpoint speed
+    LCnv6_PO_03 AT %Q* : UINT; // PO 3, 16#6000:03 - Acceleration
+    LCnv6_PO_04 AT %Q* : UINT; // PO 4, 16#6000:04 - Deceleration
+    LCnv6_PO_05 AT %Q* : UINT; // PO 5, 16#6000:05 - Digital outputs
+    LCnv6_WcState AT %I* : BOOL; // WcState (TRUE = data invalid)
+    LCnv6_EcState AT %I* : UINT; // InfoData.State (8 = OP)
+
+    // Carousel roller 1 - box C1401, drive 20VFD1_Roller_Cnv1.
+    Roller1_PI_01 AT %I* : UINT; // PI 1, 16#7000:01 - Status word
+    Roller1_PI_02 AT %I* : UINT; // PI 2, 16#7000:02 - Actual speed
+    Roller1_PI_03 AT %I* : UINT; // PI 3, 16#7000:03 - Fault/subfault
+    Roller1_PI_04 AT %I* : UINT; // PI 4, 16#7000:04 - Torque
+    Roller1_PI_05 AT %I* : UINT; // PI 5, 16#7000:05 - Digital inputs
+    Roller1_PO_01 AT %Q* : UINT; // PO 1, 16#6000:01 - Control word
+    Roller1_PO_02 AT %Q* : UINT; // PO 2, 16#6000:02 - Setpoint speed
+    Roller1_PO_03 AT %Q* : UINT; // PO 3, 16#6000:03 - Acceleration
+    Roller1_PO_04 AT %Q* : UINT; // PO 4, 16#6000:04 - Deceleration
+    Roller1_PO_05 AT %Q* : UINT; // PO 5, 16#6000:05 - Digital outputs
+    Roller1_WcState AT %I* : BOOL; // WcState (TRUE = data invalid)
+    Roller1_EcState AT %I* : UINT; // InfoData.State (8 = OP)
+
+    // Carousel roller 2 - box C1402, drive 20VFD2_Roller_Cnv2.
+    Roller2_PI_01 AT %I* : UINT; // PI 1, 16#7000:01 - Status word
+    Roller2_PI_02 AT %I* : UINT; // PI 2, 16#7000:02 - Actual speed
+    Roller2_PI_03 AT %I* : UINT; // PI 3, 16#7000:03 - Fault/subfault
+    Roller2_PI_04 AT %I* : UINT; // PI 4, 16#7000:04 - Torque
+    Roller2_PI_05 AT %I* : UINT; // PI 5, 16#7000:05 - Digital inputs
+    Roller2_PO_01 AT %Q* : UINT; // PO 1, 16#6000:01 - Control word
+    Roller2_PO_02 AT %Q* : UINT; // PO 2, 16#6000:02 - Setpoint speed
+    Roller2_PO_03 AT %Q* : UINT; // PO 3, 16#6000:03 - Acceleration
+    Roller2_PO_04 AT %Q* : UINT; // PO 4, 16#6000:04 - Deceleration
+    Roller2_PO_05 AT %Q* : UINT; // PO 5, 16#6000:05 - Digital outputs
+    Roller2_WcState AT %I* : BOOL; // WcState (TRUE = data invalid)
+    Roller2_EcState AT %I* : UINT; // InfoData.State (8 = OP)
+
+    // Carousel roller 3 - box C1403, drive 20VFD3_Roller_Cnv3.
+    Roller3_PI_01 AT %I* : UINT; // PI 1, 16#7000:01 - Status word
+    Roller3_PI_02 AT %I* : UINT; // PI 2, 16#7000:02 - Actual speed
+    Roller3_PI_03 AT %I* : UINT; // PI 3, 16#7000:03 - Fault/subfault
+    Roller3_PI_04 AT %I* : UINT; // PI 4, 16#7000:04 - Torque
+    Roller3_PI_05 AT %I* : UINT; // PI 5, 16#7000:05 - Digital inputs
+    Roller3_PO_01 AT %Q* : UINT; // PO 1, 16#6000:01 - Control word
+    Roller3_PO_02 AT %Q* : UINT; // PO 2, 16#6000:02 - Setpoint speed
+    Roller3_PO_03 AT %Q* : UINT; // PO 3, 16#6000:03 - Acceleration
+    Roller3_PO_04 AT %Q* : UINT; // PO 4, 16#6000:04 - Deceleration
+    Roller3_PO_05 AT %Q* : UINT; // PO 5, 16#6000:05 - Digital outputs
+    Roller3_WcState AT %I* : BOOL; // WcState (TRUE = data invalid)
+    Roller3_EcState AT %I* : UINT; // InfoData.State (8 = OP)
+
+    // Carousel roller 4 - box C1404, drive 20VFD4_Roller_Cnv4.
+    Roller4_PI_01 AT %I* : UINT; // PI 1, 16#7000:01 - Status word
+    Roller4_PI_02 AT %I* : UINT; // PI 2, 16#7000:02 - Actual speed
+    Roller4_PI_03 AT %I* : UINT; // PI 3, 16#7000:03 - Fault/subfault
+    Roller4_PI_04 AT %I* : UINT; // PI 4, 16#7000:04 - Torque
+    Roller4_PI_05 AT %I* : UINT; // PI 5, 16#7000:05 - Digital inputs
+    Roller4_PO_01 AT %Q* : UINT; // PO 1, 16#6000:01 - Control word
+    Roller4_PO_02 AT %Q* : UINT; // PO 2, 16#6000:02 - Setpoint speed
+    Roller4_PO_03 AT %Q* : UINT; // PO 3, 16#6000:03 - Acceleration
+    Roller4_PO_04 AT %Q* : UINT; // PO 4, 16#6000:04 - Deceleration
+    Roller4_PO_05 AT %Q* : UINT; // PO 5, 16#6000:05 - Digital outputs
+    Roller4_WcState AT %I* : BOOL; // WcState (TRUE = data invalid)
+    Roller4_EcState AT %I* : UINT; // InfoData.State (8 = OP)
+
+    // Carousel roller 5 - box C1405, drive 20VFD5_Roller_Cnv5.
+    Roller5_PI_01 AT %I* : UINT; // PI 1, 16#7000:01 - Status word
+    Roller5_PI_02 AT %I* : UINT; // PI 2, 16#7000:02 - Actual speed
+    Roller5_PI_03 AT %I* : UINT; // PI 3, 16#7000:03 - Fault/subfault
+    Roller5_PI_04 AT %I* : UINT; // PI 4, 16#7000:04 - Torque
+    Roller5_PI_05 AT %I* : UINT; // PI 5, 16#7000:05 - Digital inputs
+    Roller5_PO_01 AT %Q* : UINT; // PO 1, 16#6000:01 - Control word
+    Roller5_PO_02 AT %Q* : UINT; // PO 2, 16#6000:02 - Setpoint speed
+    Roller5_PO_03 AT %Q* : UINT; // PO 3, 16#6000:03 - Acceleration
+    Roller5_PO_04 AT %Q* : UINT; // PO 4, 16#6000:04 - Deceleration
+    Roller5_PO_05 AT %Q* : UINT; // PO 5, 16#6000:05 - Digital outputs
+    Roller5_WcState AT %I* : BOOL; // WcState (TRUE = data invalid)
+    Roller5_EcState AT %I* : UINT; // InfoData.State (8 = OP)
+
+    // Turntable roller - box C1406 (ROLLER TB), drive 19VFD3_TBCnv.
+    TBCnv_PI_01 AT %I* : UINT; // PI 1, 16#7000:01 - Status word
+    TBCnv_PI_02 AT %I* : UINT; // PI 2, 16#7000:02 - Actual speed
+    TBCnv_PI_03 AT %I* : UINT; // PI 3, 16#7000:03 - Fault/subfault
+    TBCnv_PI_04 AT %I* : UINT; // PI 4, 16#7000:04 - Torque
+    TBCnv_PI_05 AT %I* : UINT; // PI 5, 16#7000:05 - Digital inputs
+    TBCnv_PO_01 AT %Q* : UINT; // PO 1, 16#6000:01 - Control word
+    TBCnv_PO_02 AT %Q* : UINT; // PO 2, 16#6000:02 - Setpoint speed
+    TBCnv_PO_03 AT %Q* : UINT; // PO 3, 16#6000:03 - Acceleration
+    TBCnv_PO_04 AT %Q* : UINT; // PO 4, 16#6000:04 - Deceleration
+    TBCnv_PO_05 AT %Q* : UINT; // PO 5, 16#6000:05 - Digital outputs
+    TBCnv_WcState AT %I* : BOOL; // WcState (TRUE = data invalid)
+    TBCnv_EcState AT %I* : UINT; // InfoData.State (8 = OP)
+
+    // Carousel chain - box C1501 (CHAIN), drive 21VFD1_Chain_Cnv.
+    Chain_PI_01 AT %I* : UINT; // PI 1, 16#7000:01 - Status word
+    Chain_PI_02 AT %I* : UINT; // PI 2, 16#7000:02 - Actual speed
+    Chain_PI_03 AT %I* : UINT; // PI 3, 16#7000:03 - Fault/subfault
+    Chain_PI_04 AT %I* : UINT; // PI 4, 16#7000:04 - Torque
+    Chain_PI_05 AT %I* : UINT; // PI 5, 16#7000:05 - Digital inputs
+    Chain_PO_01 AT %Q* : UINT; // PO 1, 16#6000:01 - Control word
+    Chain_PO_02 AT %Q* : UINT; // PO 2, 16#6000:02 - Setpoint speed
+    Chain_PO_03 AT %Q* : UINT; // PO 3, 16#6000:03 - Acceleration
+    Chain_PO_04 AT %Q* : UINT; // PO 4, 16#6000:04 - Deceleration
+    Chain_PO_05 AT %Q* : UINT; // PO 5, 16#6000:05 - Digital outputs
+    Chain_WcState AT %I* : BOOL; // WcState (TRUE = data invalid)
+    Chain_EcState AT %I* : UINT; // InfoData.State (8 = OP)
+
+    // PopUp 1 transfer conveyor - box C1601 (TRANSFER), drive 21VFD2_PopUp1_Transfer.
+    PopUp1_Transfer_PI_01 AT %I* : UINT; // PI 1, 16#7000:01 - Status word
+    PopUp1_Transfer_PI_02 AT %I* : UINT; // PI 2, 16#7000:02 - Actual speed
+    PopUp1_Transfer_PI_03 AT %I* : UINT; // PI 3, 16#7000:03 - Fault/subfault
+    PopUp1_Transfer_PI_04 AT %I* : UINT; // PI 4, 16#7000:04 - Torque
+    PopUp1_Transfer_PI_05 AT %I* : UINT; // PI 5, 16#7000:05 - Digital inputs
+    PopUp1_Transfer_PO_01 AT %Q* : UINT; // PO 1, 16#6000:01 - Control word
+    PopUp1_Transfer_PO_02 AT %Q* : UINT; // PO 2, 16#6000:02 - Setpoint speed
+    PopUp1_Transfer_PO_03 AT %Q* : UINT; // PO 3, 16#6000:03 - Acceleration
+    PopUp1_Transfer_PO_04 AT %Q* : UINT; // PO 4, 16#6000:04 - Deceleration
+    PopUp1_Transfer_PO_05 AT %Q* : UINT; // PO 5, 16#6000:05 - Digital outputs
+    PopUp1_Transfer_WcState AT %I* : BOOL; // WcState (TRUE = data invalid)
+    PopUp1_Transfer_EcState AT %I* : UINT; // InfoData.State (8 = OP)
+
+    // PopUp 2 transfer conveyor - box C1602, drive 21VFD3_PopUp2_Transfer.
+    PopUp2_Transfer_PI_01 AT %I* : UINT; // PI 1, 16#7000:01 - Status word
+    PopUp2_Transfer_PI_02 AT %I* : UINT; // PI 2, 16#7000:02 - Actual speed
+    PopUp2_Transfer_PI_03 AT %I* : UINT; // PI 3, 16#7000:03 - Fault/subfault
+    PopUp2_Transfer_PI_04 AT %I* : UINT; // PI 4, 16#7000:04 - Torque
+    PopUp2_Transfer_PI_05 AT %I* : UINT; // PI 5, 16#7000:05 - Digital inputs
+    PopUp2_Transfer_PO_01 AT %Q* : UINT; // PO 1, 16#6000:01 - Control word
+    PopUp2_Transfer_PO_02 AT %Q* : UINT; // PO 2, 16#6000:02 - Setpoint speed
+    PopUp2_Transfer_PO_03 AT %Q* : UINT; // PO 3, 16#6000:03 - Acceleration
+    PopUp2_Transfer_PO_04 AT %Q* : UINT; // PO 4, 16#6000:04 - Deceleration
+    PopUp2_Transfer_PO_05 AT %Q* : UINT; // PO 5, 16#6000:05 - Digital outputs
+    PopUp2_Transfer_WcState AT %I* : BOOL; // WcState (TRUE = data invalid)
+    PopUp2_Transfer_EcState AT %I* : UINT; // InfoData.State (8 = OP)
 END_VAR]]></Declaration>
   </GVL>
 </TcPlcObject>

@@ -1,0 +1,188 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_CNV_ManualPair" Id="{952aeaa4-790c-46f6-9b3e-5d89f15e2a4b}" SpecialFunc="None">
+    <Declaration><![CDATA[// Owner of the extractor (ECnv) and buffer level conveyors (LCnv[1..6]) for the screen CNV:
+// manual jog and semi-auto transfer of two selected conveyors (FB_Cnv_PairControl).
+// Source: SEW manual 33959862 "MOVIKIT Positioning, Velocity", chapter 9 (5 PD profile).
+//
+// Responsibility: builds the feedback of each conveyor from Control, calls the pair control,
+// calls FB_SEW_VelocityDrive per drive and writes Control.ECnv / Control.LCnv[n].Motor
+// (aProcessOutput, stStatus) and the HMI status of GVL_HMI_CNV.
+// It is the only writer of these PO words: when the automatic conveyor FBs are added,
+// MAIN must select one owner (manual pair or automatic) and inhibit the other.
+// Drive status is evaluated by the pair control from the previous cycle.
+//
+// Behavior:
+//  - Device index: 0 = extractor, 1..6 = buffer level L1..L6 (same as the HMI list).
+//  - Allowed transfers (astPair): extractor <-> buffer level n. Directions and arrival sensors
+//    are assumptions from the layout - confirm at commissioning and correct astPair.
+//  - Semi-auto needs the VTD docked (extractor) and docked at level n (buffer level n).
+//  - RESET: resets the pair fault and sends a 500 ms fault reset to all drives of the screen.
+//
+// Safety-related behavior:
+//  - Not a safety function. STO / safety stops act in the drives (FB_SEW_VelocityDrive reports
+//    not ready, the pair control stops the motion).
+FUNCTION_BLOCK FB_CNV_ManualPair
+VAR
+    fbPair : FB_Cnv_PairControl;
+    afbDrive : ARRAY[0..6] OF FB_SEW_VelocityDrive;        // 0 = ECnv, 1..6 = LCnv[1..6]
+
+    astProcessInput : ARRAY[0..6] OF ST_SEW_ProcessInput5;
+    astFeedback : ARRAY[0..GVL_Cnv_Const.MAX_PAIR_DEVICE] OF ST_CnvAxisFeedback;
+    stNoFeedback : ST_CnvAxisFeedback;                     // Index not used on this screen
+    asName : ARRAY[0..6] OF STRING(20) := ['Extractor', 'Buffer L1', 'Buffer L2', 'Buffer L3',
+                                          'Buffer L4', 'Buffer L5', 'Buffer L6'];
+    abSensorForward : ARRAY[0..6] OF BOOL;
+    abSensorBackward : ARRAY[0..6] OF BOOL;
+
+    // Allowed transfers. ASSUMPTION (confirm at commissioning): extractor forward = towards the
+    // buffer, buffer forward = into the buffer (away from the VTD); the arrival sensor is the
+    // end sensor of B in its running direction.
+    astPair : ARRAY[1..GVL_Cnv_Const.MAX_TRANSFER_PAIR] OF ST_CnvTransferPair := [
+        (sName := 'Extractor -> Buffer L1', iSource := 0, iTarget := 1, iSourceDirection := 1, iTargetDirection := 1, bArrivalAtForward := TRUE),
+        (sName := 'Extractor -> Buffer L2', iSource := 0, iTarget := 2, iSourceDirection := 1, iTargetDirection := 1, bArrivalAtForward := TRUE),
+        (sName := 'Extractor -> Buffer L3', iSource := 0, iTarget := 3, iSourceDirection := 1, iTargetDirection := 1, bArrivalAtForward := TRUE),
+        (sName := 'Extractor -> Buffer L4', iSource := 0, iTarget := 4, iSourceDirection := 1, iTargetDirection := 1, bArrivalAtForward := TRUE),
+        (sName := 'Extractor -> Buffer L5', iSource := 0, iTarget := 5, iSourceDirection := 1, iTargetDirection := 1, bArrivalAtForward := TRUE),
+        (sName := 'Extractor -> Buffer L6', iSource := 0, iTarget := 6, iSourceDirection := 1, iTargetDirection := 1, bArrivalAtForward := TRUE),
+        (sName := 'Buffer L1 -> Extractor', iSource := 1, iTarget := 0, iSourceDirection := -1, iTargetDirection := -1, bArrivalAtForward := FALSE),
+        (sName := 'Buffer L2 -> Extractor', iSource := 2, iTarget := 0, iSourceDirection := -1, iTargetDirection := -1, bArrivalAtForward := FALSE),
+        (sName := 'Buffer L3 -> Extractor', iSource := 3, iTarget := 0, iSourceDirection := -1, iTargetDirection := -1, bArrivalAtForward := FALSE),
+        (sName := 'Buffer L4 -> Extractor', iSource := 4, iTarget := 0, iSourceDirection := -1, iTargetDirection := -1, bArrivalAtForward := FALSE),
+        (sName := 'Buffer L5 -> Extractor', iSource := 5, iTarget := 0, iSourceDirection := -1, iTargetDirection := -1, bArrivalAtForward := FALSE),
+        (sName := 'Buffer L6 -> Extractor', iSource := 6, iTarget := 0, iSourceDirection := -1, iTargetDirection := -1, bArrivalAtForward := FALSE)];
+
+    stDeviceStatus : ST_HMI_ConveyorStatus;
+    stNoDevice : ST_HMI_ConveyorStatus;                    // Empty detail when A or B is not selected
+    i : INT;
+
+    // Edges and timers
+    rtrigReset : R_TRIG;
+    tpFaultReset : TP;
+END_VAR
+VAR CONSTANT
+    FAULT_RESET_PULSE : TIME := T#500MS;   // PO 1.8 fault reset pulse to the drives
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[{region "Edge detection"}
+rtrigReset(CLK := GVL_HMI_CNV.stPairCommand.bReset);
+tpFaultReset(IN := rtrigReset.Q, PT := FAULT_RESET_PULSE);
+{endregion}
+
+{region "Process inputs and sensors from Control"}
+astProcessInput[0] := Control.ECnv.Motor.stProcessInput;
+abSensorForward[0] := Control.ECnv.Inputs.Forward_Sensor;
+abSensorBackward[0] := Control.ECnv.Inputs.Backward_Sensor;
+
+FOR i := 1 TO 6 DO
+    astProcessInput[i] := Control.LCnv[i].Motor.stProcessInput;
+    abSensorForward[i] := Control.LCnv[i].Inputs.Forward_Sensor;
+    abSensorBackward[i] := Control.LCnv[i].Inputs.Backward_Sensor;
+END_FOR
+{endregion}
+
+{region "Feedback to the pair control (drive status from the previous cycle)"}
+FOR i := 0 TO GVL_Cnv_Const.MAX_PAIR_DEVICE DO
+    astFeedback[i] := stNoFeedback;
+END_FOR
+
+FOR i := 0 TO 6 DO
+    astFeedback[i].sName := asName[i];
+    astFeedback[i].bAvailable := TRUE;
+    astFeedback[i].bDriveReady := afbDrive[i].q_bReady;
+    astFeedback[i].bDriveError := afbDrive[i].q_bError;
+    astFeedback[i].bMotorTurning := afbDrive[i].q_stStatus.bMotorTurning;
+    astFeedback[i].bSensorForward := abSensorForward[i];
+    astFeedback[i].bSensorBackward := abSensorBackward[i];
+END_FOR
+
+// Semi-auto: the extractor sits on the VTD; a transfer needs the VTD docked at the buffer level.
+// TODO: Control.VTD.Docked / Current_Level are not written yet (VTD_FB not called) - semi-auto
+// on this screen stays blocked until the VTD logic provides them.
+astFeedback[0].bSemiAllowed := Control.VTD.Docked;
+astFeedback[0].sSemiBlocked := 'VTD not docked';
+FOR i := 1 TO 6 DO
+    astFeedback[i].bSemiAllowed := Control.VTD.Docked AND (Control.VTD.Current_Level = INT_TO_UINT(i));
+    astFeedback[i].sSemiBlocked := CONCAT('VTD not docked at level ', INT_TO_STRING(i));
+END_FOR
+{endregion}
+
+{region "Pair control"}
+fbPair(
+    i_astDevice := astFeedback,
+    i_astPair := astPair,
+    i_stSettings := GVL_HMI_CNV.stPairSettings,
+    io_stCommand := GVL_HMI_CNV.stPairCommand);
+{endregion}
+
+{region "Drives (SEW MOVIKIT Velocity, 5 PD)"}
+FOR i := 0 TO 6 DO
+    afbDrive[i](
+        i_stProcessInput := astProcessInput[i],
+        i_bEnable := fbPair.q_astRequest[i].bEnable,
+        i_bStart := fbPair.q_astRequest[i].bStart,
+        i_bFaultReset := tpFaultReset.Q,
+        i_iSpeedSetpoint := fbPair.q_astRequest[i].iSpeed,
+        i_uiAcceleration := GVL_HMI_CNV.stPairSettings.astDevice[i].uiAcceleration,
+        i_uiDeceleration := GVL_HMI_CNV.stPairSettings.astDevice[i].uiDeceleration);
+END_FOR
+{endregion}
+
+{region "Drive data to Control"}
+Control.ECnv.Motor.aProcessOutput := afbDrive[0].q_aProcessOutput;
+Control.ECnv.Motor.stStatus := afbDrive[0].q_stStatus;
+Control.ECnv.Motor.Ready := afbDrive[0].q_bReady;
+Control.ECnv.Motor.Error := afbDrive[0].q_bError;
+Control.ECnv.Motor.Enabled := afbDrive[0].q_stStatus.bOutputStageEnabled;
+Control.ECnv.Running := afbDrive[0].q_stStatus.bMotorTurning;
+
+FOR i := 1 TO 6 DO
+    Control.LCnv[i].Motor.aProcessOutput := afbDrive[i].q_aProcessOutput;
+    Control.LCnv[i].Motor.stStatus := afbDrive[i].q_stStatus;
+    Control.LCnv[i].Motor.Ready := afbDrive[i].q_bReady;
+    Control.LCnv[i].Motor.Error := afbDrive[i].q_bError;
+    Control.LCnv[i].Motor.Enabled := afbDrive[i].q_stStatus.bOutputStageEnabled;
+    Control.LCnv[i].Running := afbDrive[i].q_stStatus.bMotorTurning;
+END_FOR
+{endregion}
+
+{region "HMI status (GVL_HMI_CNV)"}
+GVL_HMI_CNV.stPairStatus := fbPair.q_stStatus;
+
+FOR i := 0 TO 6 DO
+    stDeviceStatus := FC_Cnv_HmiDeviceStatus(
+        i_sName := asName[i],
+        i_iDevice := i,
+        i_stPairStatus := fbPair.q_stStatus,
+        i_stDriveStatus := afbDrive[i].q_stStatus,
+        i_bDriveReady := afbDrive[i].q_bReady,
+        i_bDriveError := afbDrive[i].q_bError,
+        i_stRequest := fbPair.q_astRequest[i],
+        i_bSensorForward := abSensorForward[i],
+        i_bSensorBackward := abSensorBackward[i]);
+    IF i > 0 THEN
+        stDeviceStatus.bShuttleHigh := Control.LCnv[i].Inputs.Shuttle_High;
+    END_IF
+    GVL_HMI_CNV.astConveyor[i] := stDeviceStatus;
+END_FOR
+
+// Detail of A and B (device index 0..6 on this screen)
+IF (fbPair.q_stStatus.iDeviceA >= 0) AND (fbPair.q_stStatus.iDeviceA <= 6) THEN
+    GVL_HMI_CNV.uiSelected := INT_TO_UINT(fbPair.q_stStatus.iDeviceA);
+    GVL_HMI_CNV.stSelected := GVL_HMI_CNV.astConveyor[fbPair.q_stStatus.iDeviceA];
+ELSE
+    GVL_HMI_CNV.uiSelected := 0;
+    GVL_HMI_CNV.stSelected := stNoDevice;
+END_IF
+
+IF (fbPair.q_stStatus.iDeviceB >= 0) AND (fbPair.q_stStatus.iDeviceB <= 6) THEN
+    GVL_HMI_CNV.stSelectedB := GVL_HMI_CNV.astConveyor[fbPair.q_stStatus.iDeviceB];
+ELSE
+    GVL_HMI_CNV.stSelectedB := stNoDevice;
+END_IF
+{endregion}
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

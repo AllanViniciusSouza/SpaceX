@@ -1,0 +1,33 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_HMI_CnvPairStatus" Id="{f5c7c3fb-15bc-4320-bbf8-63832e9b11c6}">
+    <Declaration><![CDATA[// PLC -> HMI: status of the conveyor pair control on the screens CNV / Carrousel.
+// Written by the screen owner FB (copy of FB_Cnv_PairControl.q_stStatus).
+TYPE ST_HMI_CnvPairStatus :
+STRUCT
+    iDeviceA : INT;              // Selected source (screen device index), -1 = none
+    iDeviceB : INT;              // Selected target (screen device index), -1 = none
+    sNameA : STRING(20);
+    sNameB : STRING(20);
+    iPair : INT;                 // Index in the pair table, 0 = A -> B is not an allowed transfer
+    bPairValid : BOOL;
+    sPair : STRING(60);          // 'Roller 1 -> Roller 2' or '... (not allowed)'
+    bModeManual : BOOL;
+    bModeSemi : BOOL;
+    eState : E_CnvPairState;
+    sState : STRING(24);
+    bJogAAvailable : BOOL;       // Button availability
+    bJogBAvailable : BOOL;
+    bJogPairAvailable : BOOL;
+    bTransferAvailable : BOOL;
+    bJogActive : BOOL;           // Indicators
+    bTransferActive : BOOL;
+    bTransferDone : BOOL;
+    bError : BOOL;
+    udiErrorId : UDINT;          // ERROR_ID_* of FB_Cnv_PairControl
+    sMessage : STRING(80);       // What the operator has to do next, or the fault text
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

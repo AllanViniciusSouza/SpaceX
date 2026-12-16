@@ -1,0 +1,108 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FC_VTD_HmiUpdateStatus" Id="{b87dd7cd-cb80-449d-bfa6-66e76151eef0}" SpecialFunc="None">
+    <Declaration><![CDATA[// HMI layer: fills the VTD status of the screen VTD (panel Tower): configured position of each
+// level, current and destination level, pallet on the platform, safety stopper of each buffer
+// level and the vertical offset of the platform drawing.
+//
+// Platform offset: the screen draws the levels at a fixed pitch, while the taught positions are
+// not evenly spaced. The actual position is interpolated between the two neighbouring taught
+// levels, so the platform lines up with the row of a level exactly when the VTD is at that level's
+// taught position. Below level 1 / above level 6 the first / last segment is extended, then
+// clamped to the shaft drawing.
+// Units: the actual position (PI 7/8) and Teach_Values.Levels_LE use the same user units
+// (assumed mm until the MOVISUITE user units are confirmed).
+//
+// Display only: reads Control, Settings and the position, never writes them.
+// Called by MAIN once per cycle, in the section HMI status.
+FUNCTION FC_VTD_HmiUpdateStatus : BOOL
+VAR_INPUT
+    i_diActualPosition : DINT;          // VTD actual position, PI 7/8 [user units]
+END_VAR
+VAR_IN_OUT
+    io_stStatus : ST_HMI_VtdStatus;     // GVL_HMI_VTD.stStatus
+END_VAR
+VAR
+    uiLevel : UINT;
+    uiSegment : UINT;                   // Lower level of the segment used for the interpolation
+    rPosition : REAL;
+    rSpan : REAL;
+    rLevelFraction : REAL;              // 1.0 = level 1, 6.0 = level 6
+    rOffset_px : REAL;
+    bUp : BOOL;
+    bDown : BOOL;
+END_VAR
+VAR CONSTANT
+    LEVEL_COUNT : UINT := 6;            // Levels drawn on the screen (buffers with safety stopper)
+    LEVEL_PITCH_PX : REAL := 98.0;      // Screen distance between two level rows [px]
+    OFFSET_MIN_PX : REAL := -552.0;     // Platform + pallet at the top of the shaft drawing
+    OFFSET_MAX_PX : REAL := 52.0;       // Platform at the bottom of the shaft drawing
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[{region "Levels and destination"}
+io_stStatus.uiCurrentLevel := Control.VTD.Current_Level;
+io_stStatus.uiDestinationLevel := Control.VTD.Instruction.Move_To_Level;
+FOR uiLevel := 1 TO 8 DO
+    io_stStatus.arLevelPosition_mm[uiLevel] := Settings.VTD.Teach_Values.Levels_LE[uiLevel];
+    io_stStatus.abLevelReached[uiLevel] := (Control.VTD.Current_Level = uiLevel);
+END_FOR
+{endregion}
+
+{region "Pallet on the platform"}
+io_stStatus.bPalletLoaded := (Control.VTD.Pallet_Loaded <> 0);
+io_stStatus.bPalletHidden := NOT io_stStatus.bPalletLoaded;
+{endregion}
+
+{region "Safety stoppers of the buffer levels"}
+FOR uiLevel := 1 TO LEVEL_COUNT DO
+    bUp := Control.LCnv[uiLevel].Safety_Stop_Cnrl.Inputs.DP_Extended;
+    bDown := Control.LCnv[uiLevel].Safety_Stop_Cnrl.Inputs.DP_Retracted;
+    IF bUp AND bDown THEN
+        io_stStatus.asStopperState[uiLevel] := 'FAULT';
+    ELSIF bUp THEN
+        io_stStatus.asStopperState[uiLevel] := 'UP';
+    ELSIF bDown THEN
+        io_stStatus.asStopperState[uiLevel] := 'DOWN';
+    ELSE
+        io_stStatus.asStopperState[uiLevel] := '---';   // Moving, sensor fault or no IO communication
+    END_IF
+    io_stStatus.abStopperUp[uiLevel] := bUp AND NOT bDown;
+END_FOR
+{endregion}
+
+{region "Position and platform offset"}
+rPosition := DINT_TO_REAL(i_diActualPosition);
+io_stStatus.rLePosition_mm := rPosition;
+
+// The interpolation needs strictly ascending taught positions (also excludes "not taught" = 0).
+io_stStatus.bPlatformPositionValid := TRUE;
+FOR uiLevel := 2 TO LEVEL_COUNT DO
+    IF Settings.VTD.Teach_Values.Levels_LE[uiLevel] <= Settings.VTD.Teach_Values.Levels_LE[uiLevel - 1] THEN
+        io_stStatus.bPlatformPositionValid := FALSE;
+    END_IF
+END_FOR
+
+IF io_stStatus.bPlatformPositionValid THEN
+    // Segment [uiSegment, uiSegment + 1] that contains the position (first / last segment outside).
+    uiSegment := 1;
+    FOR uiLevel := 2 TO LEVEL_COUNT - 1 DO
+        IF rPosition > Settings.VTD.Teach_Values.Levels_LE[uiLevel] THEN
+            uiSegment := uiLevel;
+        END_IF
+    END_FOR
+    rSpan := Settings.VTD.Teach_Values.Levels_LE[uiSegment + 1] - Settings.VTD.Teach_Values.Levels_LE[uiSegment];   // > 0, checked above
+    rLevelFraction := UINT_TO_REAL(uiSegment) + (rPosition - Settings.VTD.Teach_Values.Levels_LE[uiSegment]) / rSpan;
+    rOffset_px := -(rLevelFraction - 1.0) * LEVEL_PITCH_PX;
+    rOffset_px := LIMIT(OFFSET_MIN_PX, rOffset_px, OFFSET_MAX_PX);
+    io_stStatus.iPlatformOffset_px := REAL_TO_INT(rOffset_px);
+ELSE
+    io_stStatus.iPlatformOffset_px := 0;
+END_IF
+{endregion}
+
+FC_VTD_HmiUpdateStatus := TRUE;
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

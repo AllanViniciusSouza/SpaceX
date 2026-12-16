@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_CnvAxisManualSettings" Id="{9e3934b9-a9f6-4ea5-8986-0232028b57d3}">
+    <Declaration><![CDATA[// Manual / semi-auto settings of one conveyor (ST_CnvPairSettings.astDevice[n]).
+// Speeds and ramps are MOVISUITE user units (PO 2..4); check the user units in MOVISUITE
+// before entering values. 0 = not configured: the conveyor does not move in that function.
+TYPE ST_CnvAxisManualSettings :
+STRUCT
+    iManualSpeed : INT;      // Jog speed (manual), PO 2 user units, > 0
+    iTransferSpeed : INT;    // Transfer speed (semi-auto), PO 2 user units, > 0
+    uiAcceleration : UINT;   // PO 3 user units, > 0
+    uiDeceleration : UINT;   // PO 4 user units, > 0
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

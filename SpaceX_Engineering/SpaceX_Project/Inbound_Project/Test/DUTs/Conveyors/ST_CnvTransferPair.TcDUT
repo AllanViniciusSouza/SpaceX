@@ -1,0 +1,19 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_CnvTransferPair" Id="{8c4f3bcb-b6ba-4918-a68d-8b01bac10b4f}">
+    <Declaration><![CDATA[// One allowed transfer between two neighbour conveyors of a screen (FB_Cnv_PairControl).
+// Directions and arrival sensor follow the mechanical layout and must be confirmed at
+// commissioning. A pair with a direction of 0 is not configured and is ignored.
+TYPE ST_CnvTransferPair :
+STRUCT
+    sName : STRING(40);         // Shown on the screen, for example 'Roller 1 -> Roller 2'
+    iSource : INT;              // Device A (pallet leaves), screen device index
+    iTarget : INT;              // Device B (pallet arrives), screen device index
+    iSourceDirection : INT;     // +1 = forward (positive speed), -1 = backward, 0 = not configured
+    iTargetDirection : INT;     // +1 = forward (positive speed), -1 = backward, 0 = not configured
+    bArrivalAtForward : BOOL;   // TRUE: B.bSensorForward ends the transfer; FALSE: B.bSensorBackward
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>
