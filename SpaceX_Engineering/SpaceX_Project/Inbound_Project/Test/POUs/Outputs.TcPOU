@@ -22,7 +22,8 @@ IO_VFDs.VTD_PO_07 := Control.VTD.Motor.aProcessOutput[7]; // Target position hig
 IO_VFDs.VTD_PO_08 := Control.VTD.Motor.aProcessOutput[8]; // Target position low word
 {endregion}
 
-{region "Gate lock 44SD1 - Euchner MGB2 lamps (MBM-EC, non-safe)"}
+{region "Gate lock 44SD1 - Euchner MGB2 unlock bit and lamps (MBM-EC, non-safe)"}
+IO_RemoteModules._44SD1_M3_OUTPUT_BYTE_1 := BYTE_TO_USINT(Control.Gate_Lock.byLockControlRaw); // .0 LM_O_CL unlock, non-safe
 IO_RemoteModules._44SD1_M5_OUTPUT_BYTE_1 := BYTE_TO_USINT(Control.Gate_Lock.byLampsRaw); // White button lamps
 {endregion}
 

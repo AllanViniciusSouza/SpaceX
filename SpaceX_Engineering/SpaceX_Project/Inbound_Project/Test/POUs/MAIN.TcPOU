@@ -23,9 +23,10 @@ Inputs();
 
 // 2. Logic on internal variables
 // Euchner MGB2 gate lock (44SD1): white button 1 or the HMI tap REQUEST ACCESS latches the
-// unlock request (TwinSAFE alias LOCK_Unlock_Request, written in Outputs); white button 2 or
-// the HMI tap RESET clears it and asks for a safety reset once the guard reports locked.
-// TEST ONLY on the safety side until the TwinSAFE logic gates the unlock with a safe stop.
+// unlock request (TwinSAFE alias LOCK_Unlock_Request and non-safe bit LM_O_CL, both written in
+// Outputs); white button 2 or the HMI tap RESET clears it and asks for a safety reset once the
+// guard reports locked. TEST ONLY on the safety side until the TwinSAFE logic gates the unlock
+// with a safe stop.
 fbGateLock(
     i_byLockStatusRaw := Control.Gate_Lock.byLockStatusRaw,
     i_byDoorStatusRaw := Control.Gate_Lock.byDoorStatusRaw,
@@ -36,6 +37,7 @@ fbGateLock(
     i_bHmiReset := GVL_HMI_Gates.stCommand.bReset);
 Control.Gate_Lock.bUnlockRequest := fbGateLock.q_bUnlockRequest;
 Control.Gate_Lock.byLampsRaw := fbGateLock.q_byLampsRaw;
+Control.Gate_Lock.byLockControlRaw := fbGateLock.q_byLockControlRaw;
 
 // Safety reset from the HMI or the white button 2 of the MGB2: one 500 ms pulse on
 // IO_Safety.ErrorAcknowledgement and IO_Safety.SEW_Safety_Reset (written in Outputs).

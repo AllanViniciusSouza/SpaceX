@@ -280,17 +280,19 @@ VAR_GLOBAL
 
     // LOCK (MBM-EC-S1-MLI-3B) = 44SD1 - Euchner MGB2 guard lock - sheets 44.0-44.2.
     //   Safe bits (door, lock, key, E-stop, unlock command) travel by FSoE (Module 1, FSoE 8 Bytes)
-    //   to the TwinSAFE logic. The standard data below are status, buttons and lamps only and never
-    //   serve a safety function (manual MBM-EC 2540772-04-11/24, ch. 10.10).
+    //   to the TwinSAFE logic. The standard data below are status, buttons, lamps and the non-safe
+    //   unlock bit LM_O_CL only and never serve a safety function (manual MBM-EC 2540772-04-11/24,
+    //   ch. 10.10). LM_O_CL only unlocks together with the safe bit LM1_FO_CL (bench test 16/12/2026).
     //   Module 2 = MBM DIAGNOSE EXTENDED, Module 3 = MGB2-L1-MLI-U-Y0000-BJ-136776 (locking module),
     //   Module 4 = MSM-1-R-CKS2-FLX-00Q0FS-J1-168595 (CKS2 key reader, slot 1),
     //   Module 5 = MSM-1-P-CA-BPP-A1-136687 (E-stop + 2 white pushbuttons, slot 2).
     //   Bit maps: manual ch. 11.1 / 11.2.2; Module 5 follows the example of ch. 10.8 (to confirm).
-    //   Read only by FC Inputs into Control.Gate_Lock; Module 5 output written only by FC Outputs.
+    //   Read only by FC Inputs into Control.Gate_Lock; Module 3 and 5 outputs written only by FC Outputs.
     _44SD1_M2_INPUT_BYTE_1 AT %I* : USINT; // LOCK > Module 2 > Inputs > Input Byte 1 | .0 D_RUN, .1 E_ML1, .2 E_ML2, .5 E_SYS, .7 E_G
     _44SD1_M2_INPUT_BYTE_2 AT %I* : USINT; // LOCK > Module 2 > Inputs > Input Byte 2 | MBM error code (manual ch. 12)
     _44SD1_M3_INPUT_BYTE_1 AT %I* : USINT; // LOCK > Module 3 > Inputs > Input Byte 1 | .0 D_RUN, .1 I_SK, .2 I_UK, .4 E_SM1, .5 E_SM2, .6 E_ER, .7 E_G
     _44SD1_M3_INPUT_BYTE_2 AT %I* : USINT; // LOCK > Module 3 > Inputs > Input Byte 2 | .0 I_OD door closed, .1 I_OT bolt inserted, .2 I_OL locked
+    _44SD1_M3_OUTPUT_BYTE_1 AT %Q* : USINT; // LOCK > Module 3 > Outputs > Output Byte 1 | .0 LM_O_CL non-safe unlock (with the safe bit), .6 ACK_ER, .7 ACK_G (not used)
     _44SD1_M4_INPUT_BYTE_1 AT %I* : USINT; // LOCK > Module 4 > Inputs > Input Byte 1 | CKS2 key reader: reserved, bit map not confirmed
     _44SD1_M4_OUTPUT_BYTE_1 AT %Q* : USINT; // LOCK > Module 4 > Outputs > Output Byte 1 | CKS2 key reader: reserved (teach-in bit SM_O_Jx), not written
     _44SD1_M5_INPUT_BYTE_1 AT %I* : USINT; // LOCK > Module 5 > Inputs > Input Byte 1 | .0 I_S1 E-stop status, .1 I_S2 white button 1, .2 I_S3 white button 2, .5 E_S1

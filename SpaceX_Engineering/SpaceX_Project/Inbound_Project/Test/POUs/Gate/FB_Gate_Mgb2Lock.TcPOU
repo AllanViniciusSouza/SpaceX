@@ -5,8 +5,9 @@
 // Source: EUCHNER operating instructions bus module MBM-EC 2540772-04-11/24, ch. 10.8, 11.2.2.
 //
 // Decodes the standard bytes of the locking module and of the pushbutton submodule and turns the
-// two white pushbuttons into requests. It does NOT unlock the guard and does NOT reset the safety
-// logic: it only builds requests for the TwinSAFE logic, which decides.
+// two white pushbuttons into requests. It does NOT unlock the guard by itself and does NOT reset
+// the safety logic: it builds requests and the non-safe unlock bit LM_O_CL; the TwinSAFE logic
+// decides with the safe bit LM1_FO_CL.
 // Called by MAIN with the raw data of Control.Gate_Lock; MAIN copies the outputs back.
 //
 // Behavior:
@@ -18,6 +19,9 @@
 //  - HMI taps on the screen Access_Gates: decision of the user (16/12/2026).
 //  - Lamp of button 1 (SM_O_H2): unlock request active.
 //  - Lamp of button 2 (SM_O_H3): guard closed but not locked, or reset waiting for the lock.
+//  - LM_O_CL (Module 3 Output Byte 1 bit 0) follows the unlock request. Bench test 16/12/2026:
+//    the solenoid releases only with this non-safe bit AND the safe bit LM1_FO_CL (TwinSAFE,
+//    Output Bit 1.1), as with the parameter "Solenoid control" = safe AND non-safe bit.
 //  - The bit positions of the pushbutton submodule follow the example of ch. 10.8
 //    (E-stop + 2 pushbuttons). Confirm them on the device.
 //
@@ -25,7 +29,7 @@
 //  - The standard bits are status only (ch. 10.10). LM_I_UK only times the reset request;
 //    the TwinSAFE logic evaluates the safe bits itself.
 //  - EtherCAT not OK (WcState error or box not in OP): unlock request and pending reset are
-//    cleared, lamps off, no reset request.
+//    cleared, lamps and LM_O_CL off, no reset request.
 //  - HMI taps are accepted only while EtherCAT is OK, like the pushbuttons.
 //  - No automatic reset: every reset request needs a new press of button 2 or of RESET.
 //  - TEST ONLY on the safety side: the TwinSAFE logic must gate the unlock (Output Bit 1.1)
@@ -43,6 +47,7 @@ VAR_INPUT
 END_VAR
 VAR_OUTPUT
     q_byLampsRaw : BYTE;            // Module 5 Output Byte 1 (to Control.Gate_Lock.byLampsRaw)
+    q_byLockControlRaw : BYTE;      // Module 3 Output Byte 1 (to Control.Gate_Lock.byLockControlRaw)
     q_bUnlockRequest : BOOL;        // Latched unlock request for the TwinSAFE logic
     q_bResetRequest : BOOL;         // TRUE for one cycle: safety reset wanted (MAIN makes the pulse)
 
@@ -63,6 +68,7 @@ VAR
     bResetPending : BOOL;           // Button 2 pressed, waiting for the guard to report locked
 
     byLamps : BYTE;                 // Lamp bits, rebuilt from 0 every cycle
+    byLockControl : BYTE;           // Module 3 output bits (LM_O_CL), rebuilt from 0 every cycle
 
     rtrigUnlockCommand : R_TRIG;
     rtrigResetCommand : R_TRIG;
@@ -125,8 +131,18 @@ IF q_bCommunicationOk THEN
 END_IF
 {endregion}
 
+{region "Lock control (Module 3 Output Byte 1, manual ch. 11.2.2)"}
+// LM_O_CL is the non-safe half of the unlock command: the solenoid needs it together with the
+// safe bit LM1_FO_CL of the TwinSAFE logic (bench test 16/12/2026). ACK_ER / ACK_G stay 0.
+byLockControl := 0;
+IF q_bCommunicationOk THEN
+    byLockControl.0 := bUnlockRequestLatched;                           // LM_O_CL unlock, non-safe
+END_IF
+{endregion}
+
 {region "Outputs"}
 q_byLampsRaw := byLamps;
+q_byLockControlRaw := byLockControl;
 q_bUnlockRequest := bUnlockRequestLatched;
 {endregion}
 ]]></ST>
