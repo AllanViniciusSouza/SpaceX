@@ -22,16 +22,18 @@ END_VAR
 Inputs();
 
 // 2. Logic on internal variables
-// Euchner MGB2 gate lock (44SD1): white button 1 latches the unlock request (TwinSAFE alias
-// LOCK_Unlock_Request, written in Outputs); white button 2 clears it and asks for a safety
-// reset once the guard reports locked. TEST ONLY on the safety side until the TwinSAFE logic
-// gates the unlock with a safe stop.
+// Euchner MGB2 gate lock (44SD1): white button 1 or the HMI tap REQUEST ACCESS latches the
+// unlock request (TwinSAFE alias LOCK_Unlock_Request, written in Outputs); white button 2 or
+// the HMI tap RESET clears it and asks for a safety reset once the guard reports locked.
+// TEST ONLY on the safety side until the TwinSAFE logic gates the unlock with a safe stop.
 fbGateLock(
     i_byLockStatusRaw := Control.Gate_Lock.byLockStatusRaw,
     i_byDoorStatusRaw := Control.Gate_Lock.byDoorStatusRaw,
     i_byButtonsRaw := Control.Gate_Lock.byButtonsRaw,
     i_bWcStateError := Control.Gate_Lock.bWcStateError,
-    i_uiEcState := Control.Gate_Lock.uiEcState);
+    i_uiEcState := Control.Gate_Lock.uiEcState,
+    i_bHmiRequestAccess := GVL_HMI_Gates.stCommand.bRequestAccess,
+    i_bHmiReset := GVL_HMI_Gates.stCommand.bReset);
 Control.Gate_Lock.bUnlockRequest := fbGateLock.q_bUnlockRequest;
 Control.Gate_Lock.byLampsRaw := fbGateLock.q_byLampsRaw;
 
@@ -81,6 +83,9 @@ FC_VTD_PdHmiUpdateStatus(
 GVL_HMI_VTD.stPdStatus.aProcessOutputSent := Control.VTD.Motor.aProcessOutput;
 GVL_HMI_VTD.stManualStatus := fbVtdManualControl.q_stStatus;
 GVL_HMI_System.stStatus.bSafetyResetActive := tpSafetyReset.Q;
+FC_Gate_HmiUpdateStatus(
+    io_fbGateLock := fbGateLock,
+    io_stStatus := GVL_HMI_Gates.stStatus);
 
 // 4. Internal variables -> IO outputs
 Outputs();

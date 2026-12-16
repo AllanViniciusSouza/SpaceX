@@ -10,10 +10,12 @@
 // Called by MAIN with the raw data of Control.Gate_Lock; MAIN copies the outputs back.
 //
 // Behavior:
-//  - White button 1 (SM_I_S2, rising edge): latches the unlock request.
-//  - White button 2 (SM_I_S3, rising edge): clears the unlock request, so the guard locks when it
-//    is closed, and arms a reset. The reset request (one cycle) is given when the guard reports
-//    closed and locked (LM_I_UK) within RESET_WAIT_TIME; otherwise it is dropped.
+//  - White button 1 (SM_I_S2) or HMI tap REQUEST ACCESS (rising edge): latches the unlock
+//    request.
+//  - White button 2 (SM_I_S3) or HMI tap RESET (rising edge): clears the unlock request, so the
+//    guard locks when it is closed, and arms a reset. The reset request (one cycle) is given when
+//    the guard reports closed and locked (LM_I_UK) within RESET_WAIT_TIME; otherwise it is dropped.
+//  - HMI taps on the screen Access_Gates: decision of the user (16/12/2026).
 //  - Lamp of button 1 (SM_O_H2): unlock request active.
 //  - Lamp of button 2 (SM_O_H3): guard closed but not locked, or reset waiting for the lock.
 //  - The bit positions of the pushbutton submodule follow the example of ch. 10.8
@@ -24,7 +26,8 @@
 //    the TwinSAFE logic evaluates the safe bits itself.
 //  - EtherCAT not OK (WcState error or box not in OP): unlock request and pending reset are
 //    cleared, lamps off, no reset request.
-//  - No automatic reset: every reset request needs a new press of button 2.
+//  - HMI taps are accepted only while EtherCAT is OK, like the pushbuttons.
+//  - No automatic reset: every reset request needs a new press of button 2 or of RESET.
 //  - TEST ONLY on the safety side: the TwinSAFE logic must gate the unlock (Output Bit 1.1)
 //    with a safe stop before production use.
 FUNCTION_BLOCK FB_Gate_Mgb2Lock
@@ -34,6 +37,9 @@ VAR_INPUT
     i_byButtonsRaw : BYTE;          // Module 5 Input Byte 1 (Control.Gate_Lock.byButtonsRaw)
     i_bWcStateError : BOOL;         // TRUE = data invalid
     i_uiEcState : UINT;             // EtherCAT state of the box (8 = OP)
+
+    i_bHmiRequestAccess : BOOL;     // HMI tap REQUEST ACCESS, same as white button 1
+    i_bHmiReset : BOOL;             // HMI tap RESET, same as white button 2
 END_VAR
 VAR_OUTPUT
     q_byLampsRaw : BYTE;            // Module 5 Output Byte 1 (to Control.Gate_Lock.byLampsRaw)
@@ -46,9 +52,11 @@ VAR_OUTPUT
     q_bError : BOOL;                // LM_E_G general error of the locking module, non-safe status
 END_VAR
 VAR
-    // Decoded pushbuttons
+    // Decoded pushbuttons and commands
     bButtonUnlock : BOOL;           // SM_I_S2 white button 1
     bButtonReset : BOOL;            // SM_I_S3 white button 2
+    bUnlockCommand : BOOL;          // White button 1 or HMI REQUEST ACCESS
+    bResetCommand : BOOL;           // White button 2 or HMI RESET
 
     // Requests
     bUnlockRequestLatched : BOOL;   // Set by button 1, cleared by button 2 or lost communication
@@ -56,8 +64,8 @@ VAR
 
     byLamps : BYTE;                 // Lamp bits, rebuilt from 0 every cycle
 
-    rtrigButtonUnlock : R_TRIG;
-    rtrigButtonReset : R_TRIG;
+    rtrigUnlockCommand : R_TRIG;
+    rtrigResetCommand : R_TRIG;
     tonResetWait : TON;
 END_VAR
 VAR CONSTANT
@@ -75,27 +83,31 @@ q_bError := q_bCommunicationOk AND i_byLockStatusRaw.7;        // LM_E_G general
 
 bButtonUnlock := q_bCommunicationOk AND i_byButtonsRaw.1;      // SM_I_S2 white button 1
 bButtonReset := q_bCommunicationOk AND i_byButtonsRaw.2;       // SM_I_S3 white button 2
+
+// The HMI taps act like the white buttons, and only while EtherCAT is OK.
+bUnlockCommand := bButtonUnlock OR (q_bCommunicationOk AND i_bHmiRequestAccess);
+bResetCommand := bButtonReset OR (q_bCommunicationOk AND i_bHmiReset);
 {endregion}
 
 {region "Edge detection"}
-rtrigButtonUnlock(CLK := bButtonUnlock);
-rtrigButtonReset(CLK := bButtonReset);
+rtrigUnlockCommand(CLK := bUnlockCommand);
+rtrigResetCommand(CLK := bResetCommand);
 {endregion}
 
-{region "Unlock request - set by white button 1, cleared by white button 2"}
-IF NOT q_bCommunicationOk OR rtrigButtonReset.Q THEN
+{region "Unlock request - set by button 1 / REQUEST ACCESS, cleared by button 2 / RESET"}
+IF NOT q_bCommunicationOk OR rtrigResetCommand.Q THEN
     bUnlockRequestLatched := FALSE;
-ELSIF rtrigButtonUnlock.Q THEN
+ELSIF rtrigUnlockCommand.Q THEN
     bUnlockRequestLatched := TRUE;
 END_IF
 {endregion}
 
-{region "Reset request - white button 2, given when the guard reports locked"}
+{region "Reset request - button 2 / RESET, given when the guard reports locked"}
 // The TwinSAFE restart needs the guard closed and locked, so the request waits for LM_I_UK.
 q_bResetRequest := FALSE;
 IF NOT q_bCommunicationOk OR tonResetWait.Q THEN
     bResetPending := FALSE;
-ELSIF rtrigButtonReset.Q THEN
+ELSIF rtrigResetCommand.Q THEN
     bResetPending := TRUE;
 ELSIF bResetPending AND q_bLocked THEN
     bResetPending := FALSE;

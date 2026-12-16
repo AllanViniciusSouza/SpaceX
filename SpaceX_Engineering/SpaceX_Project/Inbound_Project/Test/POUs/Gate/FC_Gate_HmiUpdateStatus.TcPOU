@@ -1,0 +1,33 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FC_Gate_HmiUpdateStatus" Id="{de01adf3-1f71-4a39-866c-c4be9cfe4808}" SpecialFunc="None">
+    <Declaration><![CDATA[// Copies the status of the Euchner MGB2 gate lock 44SD1 to the HMI status of the screen Access_Gates.
+// Source: outputs of FB_Gate_Mgb2Lock (non-safe status, manual MBM-EC 2540772-04-11/24, ch. 11.2.2).
+//
+// Display only: every value is a non-safe status. "Safe to restart" does not know whether the
+// TwinSAFE logic was reset; it only shows a closed and locked door without request or error.
+// Read-only towards the FB. Called by MAIN once per cycle, in the section HMI status.
+FUNCTION FC_Gate_HmiUpdateStatus : BOOL
+VAR_IN_OUT
+    io_fbGateLock : FB_Gate_Mgb2Lock;   // Gate lock owner block (read only)
+    io_stStatus : ST_HMI_GateStatus;    // GVL_HMI_Gates.stStatus
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[io_stStatus.bClosed := io_fbGateLock.q_bDoorClosed;
+io_stStatus.bLocked := io_fbGateLock.q_bLocked;
+io_stStatus.bAccessRequested := io_fbGateLock.q_bUnlockRequest;
+io_stStatus.bAccessGranted := io_fbGateLock.q_bCommunicationOk
+                              AND io_fbGateLock.q_bUnlockRequest
+                              AND NOT io_fbGateLock.q_bLocked;
+io_stStatus.bSafeToRestart := io_fbGateLock.q_bDoorClosed
+                              AND io_fbGateLock.q_bLocked
+                              AND NOT io_fbGateLock.q_bUnlockRequest
+                              AND NOT io_fbGateLock.q_bError;
+io_stStatus.bError := io_fbGateLock.q_bError OR NOT io_fbGateLock.q_bCommunicationOk;
+
+FC_Gate_HmiUpdateStatus := TRUE;
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

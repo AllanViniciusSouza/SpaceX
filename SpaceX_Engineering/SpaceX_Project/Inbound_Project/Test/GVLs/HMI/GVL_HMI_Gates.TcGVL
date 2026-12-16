@@ -1,13 +1,12 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <TcPlcObject Version="1.1.0.1">
   <GVL Name="GVL_HMI_Gates" Id="{c0891226-8949-49d3-a019-c08e0f361cb4}">
-    <Declaration><![CDATA[// HMI interface of the screen Access_Gates. Requests only; the gate locks are
-// controlled by the safety logic (TwinSAFE / Euchner MGB2).
-// TODO: FC_GatesHmiUpdate (status from Control.Gate_Station). Until then all values stay 0/FALSE.
+    <Declaration><![CDATA[// HMI interface of the screen Access_Gates: one gate, the Euchner MGB2 guard lock 44SD1.
+// Requests only; the guard lock is controlled by the safety logic (TwinSAFE).
 {attribute 'qualified_only'}
 VAR_GLOBAL
-    astGate : ARRAY[1..2] OF ST_HMI_GateStatus;      // PLC -> HMI
-    astCommand : ARRAY[1..2] OF ST_HMI_GateCommand;  // HMI -> PLC
+    stStatus : ST_HMI_GateStatus;       // PLC -> HMI, written by FC_Gate_HmiUpdateStatus (MAIN)
+    stCommand : ST_HMI_GateCommand;     // HMI -> PLC (taps), read by FB_Gate_Mgb2Lock through MAIN
 END_VAR
 ]]></Declaration>
   </GVL>
