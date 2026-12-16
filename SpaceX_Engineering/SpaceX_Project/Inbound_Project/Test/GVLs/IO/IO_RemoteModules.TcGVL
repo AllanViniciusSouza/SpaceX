@@ -256,7 +256,7 @@ VAR_GLOBAL
     // ---------------------------------------------------------------- TwinSAFE boxes
     // Safe channels travel in the FSoE frame to the TwinSAFE logic. They are NOT standard PLC I/O:
     // the standard PLC gets their state only through TwinSAFE logic outputs (IO_Safety).
-    // Only diagnostics and the EP1957 standard (non-safe) data are declared here.
+    // Only diagnostics and standard (non-safe) data (EP1957, Euchner MBM) are declared here.
 
     // FDI-01 (EP1918-0002) = 43SRIO1 - safe inputs - sheets 43.0-43.1.
     //   In1/In2: 43SC1 to overtravel upper (NC).
@@ -277,6 +277,26 @@ VAR_GLOBAL
     _43SRIO2_FIELDVOLTAGE_OVERRANGE AT %I* : BOOL; // FDIO-01 > FIELDVOLTAGE Field Voltage Status > Fieldvoltage Overrange
     _43SRIO2_WcState AT %I* : BOOL; // FDIO-01 > WcState > WcState (TRUE = data invalid)
     _43SRIO2_EcState AT %I* : UINT; // FDIO-01 > InfoData > State (8 = OP)
+
+    // LOCK (MBM-EC-S1-MLI-3B) = 44SD1 - Euchner MGB2 guard lock - sheets 44.0-44.2.
+    //   Safe bits (door, lock, key, E-stop, unlock command) travel by FSoE (Module 1, FSoE 8 Bytes)
+    //   to the TwinSAFE logic. The standard data below are status, buttons and lamps only and never
+    //   serve a safety function (manual MBM-EC 2540772-04-11/24, ch. 10.10).
+    //   Module 2 = MBM DIAGNOSE EXTENDED, Module 3 = MGB2-L1-MLI-U-Y0000-BJ-136776 (locking module),
+    //   Module 4 = MSM-1-R-CKS2-FLX-00Q0FS-J1-168595 (CKS2 key reader, slot 1),
+    //   Module 5 = MSM-1-P-CA-BPP-A1-136687 (E-stop + 2 white pushbuttons, slot 2).
+    //   Bit maps: manual ch. 11.1 / 11.2.2; Module 5 follows the example of ch. 10.8 (to confirm).
+    //   Read only by FC Inputs into Control.Gate_Lock; Module 5 output written only by FC Outputs.
+    _44SD1_M2_INPUT_BYTE_1 AT %I* : USINT; // LOCK > Module 2 > Inputs > Input Byte 1 | .0 D_RUN, .1 E_ML1, .2 E_ML2, .5 E_SYS, .7 E_G
+    _44SD1_M2_INPUT_BYTE_2 AT %I* : USINT; // LOCK > Module 2 > Inputs > Input Byte 2 | MBM error code (manual ch. 12)
+    _44SD1_M3_INPUT_BYTE_1 AT %I* : USINT; // LOCK > Module 3 > Inputs > Input Byte 1 | .0 D_RUN, .1 I_SK, .2 I_UK, .4 E_SM1, .5 E_SM2, .6 E_ER, .7 E_G
+    _44SD1_M3_INPUT_BYTE_2 AT %I* : USINT; // LOCK > Module 3 > Inputs > Input Byte 2 | .0 I_OD door closed, .1 I_OT bolt inserted, .2 I_OL locked
+    _44SD1_M4_INPUT_BYTE_1 AT %I* : USINT; // LOCK > Module 4 > Inputs > Input Byte 1 | CKS2 key reader: reserved, bit map not confirmed
+    _44SD1_M4_OUTPUT_BYTE_1 AT %Q* : USINT; // LOCK > Module 4 > Outputs > Output Byte 1 | CKS2 key reader: reserved (teach-in bit SM_O_Jx), not written
+    _44SD1_M5_INPUT_BYTE_1 AT %I* : USINT; // LOCK > Module 5 > Inputs > Input Byte 1 | .0 I_S1 E-stop status, .1 I_S2 white button 1, .2 I_S3 white button 2, .5 E_S1
+    _44SD1_M5_OUTPUT_BYTE_1 AT %Q* : USINT; // LOCK > Module 5 > Outputs > Output Byte 1 | .0 O_H1 E-stop lamp, .1 O_H2 button 1, .2 O_H3 button 2, .3-.5 flashing
+    _44SD1_WcState AT %I* : BOOL; // LOCK > WcState > WcState (TRUE = data invalid)
+    _44SD1_EcState AT %I* : UINT; // LOCK > InfoData > State (8 = OP)
 	
 	//TURCK
 	Animation1_1 AT %Q* : BYTE;

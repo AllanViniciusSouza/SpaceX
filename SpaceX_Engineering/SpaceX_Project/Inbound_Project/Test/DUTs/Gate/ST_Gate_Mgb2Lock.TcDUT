@@ -1,0 +1,30 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_Gate_Mgb2Lock" Id="{ff253f37-9c8a-4037-9d81-46d28cb1a3de}">
+    <Declaration><![CDATA[// Internal data of the Euchner MGB2 guard lock 44SD1 (bus module MBM-EC-S1-MLI-3B), standard part.
+// Source: EUCHNER operating instructions bus module MBM-EC 2540772-04-11/24, ch. 10.8, 11.1, 11.2.2.
+//
+// Raw standard (non-safe) process data of the MGB2 and the requests of the PLC. The safe bits
+// travel by FSoE (Module 1) to the TwinSAFE logic and are not part of this structure.
+// Written by Inputs (raw inputs) and MAIN (outputs of FB_Gate_Mgb2Lock); read by
+// FB_Gate_Mgb2Lock and Outputs. Bit maps: IO_RemoteModules, block 44SD1.
+// Status, buttons and lamps only: never use these bits for a safety function (manual ch. 10.10).
+TYPE ST_Gate_Mgb2Lock :
+STRUCT
+    // Raw inputs (from FC Inputs)
+    byBusDiagRaw : BYTE;        // Module 2 Input Byte 1 - MBM diagnostic bits
+    byBusErrorCodeRaw : BYTE;   // Module 2 Input Byte 2 - MBM error code (manual ch. 12)
+    byLockStatusRaw : BYTE;     // Module 3 Input Byte 1 - locking module status (.2 LM_I_UK)
+    byDoorStatusRaw : BYTE;     // Module 3 Input Byte 2 - .0 LM_I_OD door closed, .2 LM_I_OL locked
+    byButtonsRaw : BYTE;        // Module 5 Input Byte 1 - .1 white button 1, .2 white button 2
+    bWcStateError : BOOL;       // TRUE = data invalid
+    uiEcState : UINT;           // EtherCAT state of the box (8 = OP)
+
+    // Outputs (written by MAIN from FB_Gate_Mgb2Lock, copied by FC Outputs)
+    byLampsRaw : BYTE;          // Module 5 Output Byte 1 - .1 lamp button 1, .2 lamp button 2
+    bUnlockRequest : BOOL;      // To the TwinSAFE standard input alias LOCK_Unlock_Request
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

@@ -7,7 +7,10 @@ VAR
     fbVtdProcessDataTest : FB_SEW_ProcessDataTest;
     // TEST ONLY - VTD manual control from the screen VTD_ManualTest.
     fbVtdManualControl : FB_VTD_ManualControl;
-    // Safety reset from the HMI (button SAFETY RESET): one pulse per rising edge.
+    // Euchner MGB2 gate lock 44SD1: white button 1 = unlock request, button 2 = lock + reset.
+    fbGateLock : FB_Gate_Mgb2Lock;
+    // Safety reset from the HMI (button SAFETY RESET) or the white button 2 of the MGB2:
+    // one pulse per rising edge.
     rtSafetyReset : R_TRIG;
     tpSafetyReset : TP;
 END_VAR
@@ -19,10 +22,24 @@ END_VAR
 Inputs();
 
 // 2. Logic on internal variables
-// Safety reset from the HMI: one 500 ms pulse on IO_Safety.ErrorAcknowledgement and
-// IO_Safety.SEW_Safety_Reset (written in Outputs). It is a request only: the TwinSAFE
-// logic accepts it or not. Holding the button does not repeat the reset.
-rtSafetyReset(CLK := GVL_HMI_System.stCommand.bSafetyReset);
+// Euchner MGB2 gate lock (44SD1): white button 1 latches the unlock request (TwinSAFE alias
+// LOCK_Unlock_Request, written in Outputs); white button 2 clears it and asks for a safety
+// reset once the guard reports locked. TEST ONLY on the safety side until the TwinSAFE logic
+// gates the unlock with a safe stop.
+fbGateLock(
+    i_byLockStatusRaw := Control.Gate_Lock.byLockStatusRaw,
+    i_byDoorStatusRaw := Control.Gate_Lock.byDoorStatusRaw,
+    i_byButtonsRaw := Control.Gate_Lock.byButtonsRaw,
+    i_bWcStateError := Control.Gate_Lock.bWcStateError,
+    i_uiEcState := Control.Gate_Lock.uiEcState);
+Control.Gate_Lock.bUnlockRequest := fbGateLock.q_bUnlockRequest;
+Control.Gate_Lock.byLampsRaw := fbGateLock.q_byLampsRaw;
+
+// Safety reset from the HMI or the white button 2 of the MGB2: one 500 ms pulse on
+// IO_Safety.ErrorAcknowledgement and IO_Safety.SEW_Safety_Reset (written in Outputs).
+// It is a request only: the TwinSAFE logic accepts it or not. Holding the button does not
+// repeat the reset.
+rtSafetyReset(CLK := GVL_HMI_System.stCommand.bSafetyReset OR fbGateLock.q_bResetRequest);
 tpSafetyReset(IN := rtSafetyReset.Q, PT := T#500MS);
 Control.SafetyReset := tpSafetyReset.Q;
 

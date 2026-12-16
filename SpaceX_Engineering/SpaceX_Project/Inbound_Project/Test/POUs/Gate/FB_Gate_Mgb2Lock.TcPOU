@@ -1,0 +1,123 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Gate_Mgb2Lock" Id="{4868abc6-8bca-4fad-8afb-30c61c213d92}" SpecialFunc="None">
+    <Declaration><![CDATA[// Standard (non-safe) operation of the Euchner MGB2 guard lock 44SD1: white pushbuttons and lamps.
+// Source: EUCHNER operating instructions bus module MBM-EC 2540772-04-11/24, ch. 10.8, 11.2.2.
+//
+// Decodes the standard bytes of the locking module and of the pushbutton submodule and turns the
+// two white pushbuttons into requests. It does NOT unlock the guard and does NOT reset the safety
+// logic: it only builds requests for the TwinSAFE logic, which decides.
+// Called by MAIN with the raw data of Control.Gate_Lock; MAIN copies the outputs back.
+//
+// Behavior:
+//  - White button 1 (SM_I_S2, rising edge): latches the unlock request.
+//  - White button 2 (SM_I_S3, rising edge): clears the unlock request, so the guard locks when it
+//    is closed, and arms a reset. The reset request (one cycle) is given when the guard reports
+//    closed and locked (LM_I_UK) within RESET_WAIT_TIME; otherwise it is dropped.
+//  - Lamp of button 1 (SM_O_H2): unlock request active.
+//  - Lamp of button 2 (SM_O_H3): guard closed but not locked, or reset waiting for the lock.
+//  - The bit positions of the pushbutton submodule follow the example of ch. 10.8
+//    (E-stop + 2 pushbuttons). Confirm them on the device.
+//
+// Safety-related behavior:
+//  - The standard bits are status only (ch. 10.10). LM_I_UK only times the reset request;
+//    the TwinSAFE logic evaluates the safe bits itself.
+//  - EtherCAT not OK (WcState error or box not in OP): unlock request and pending reset are
+//    cleared, lamps off, no reset request.
+//  - No automatic reset: every reset request needs a new press of button 2.
+//  - TEST ONLY on the safety side: the TwinSAFE logic must gate the unlock (Output Bit 1.1)
+//    with a safe stop before production use.
+FUNCTION_BLOCK FB_Gate_Mgb2Lock
+VAR_INPUT
+    i_byLockStatusRaw : BYTE;       // Module 3 Input Byte 1 (Control.Gate_Lock.byLockStatusRaw)
+    i_byDoorStatusRaw : BYTE;       // Module 3 Input Byte 2 (Control.Gate_Lock.byDoorStatusRaw)
+    i_byButtonsRaw : BYTE;          // Module 5 Input Byte 1 (Control.Gate_Lock.byButtonsRaw)
+    i_bWcStateError : BOOL;         // TRUE = data invalid
+    i_uiEcState : UINT;             // EtherCAT state of the box (8 = OP)
+END_VAR
+VAR_OUTPUT
+    q_byLampsRaw : BYTE;            // Module 5 Output Byte 1 (to Control.Gate_Lock.byLampsRaw)
+    q_bUnlockRequest : BOOL;        // Latched unlock request for the TwinSAFE logic
+    q_bResetRequest : BOOL;         // TRUE for one cycle: safety reset wanted (MAIN makes the pulse)
+
+    q_bCommunicationOk : BOOL;      // Box in OP and working counter valid
+    q_bDoorClosed : BOOL;           // LM_I_OD, non-safe status
+    q_bLocked : BOOL;               // LM_I_UK door closed and locked, non-safe status
+    q_bError : BOOL;                // LM_E_G general error of the locking module, non-safe status
+END_VAR
+VAR
+    // Decoded pushbuttons
+    bButtonUnlock : BOOL;           // SM_I_S2 white button 1
+    bButtonReset : BOOL;            // SM_I_S3 white button 2
+
+    // Requests
+    bUnlockRequestLatched : BOOL;   // Set by button 1, cleared by button 2 or lost communication
+    bResetPending : BOOL;           // Button 2 pressed, waiting for the guard to report locked
+
+    byLamps : BYTE;                 // Lamp bits, rebuilt from 0 every cycle
+
+    rtrigButtonUnlock : R_TRIG;
+    rtrigButtonReset : R_TRIG;
+    tonResetWait : TON;
+END_VAR
+VAR CONSTANT
+    EC_STATE_OP : UINT := 8;              // InfoData.State: EtherCAT OP
+    RESET_WAIT_TIME : TIME := T#2S;       // Max time from button 2 until the guard reports locked
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[{region "Decode standard data (manual ch. 11.2.2 and ch. 10.8)"}
+q_bCommunicationOk := NOT i_bWcStateError AND (i_uiEcState = EC_STATE_OP);
+
+q_bDoorClosed := q_bCommunicationOk AND i_byDoorStatusRaw.0;   // LM_I_OD door closed
+q_bLocked := q_bCommunicationOk AND i_byLockStatusRaw.2;       // LM_I_UK door closed and locked
+q_bError := q_bCommunicationOk AND i_byLockStatusRaw.7;        // LM_E_G general module error
+
+bButtonUnlock := q_bCommunicationOk AND i_byButtonsRaw.1;      // SM_I_S2 white button 1
+bButtonReset := q_bCommunicationOk AND i_byButtonsRaw.2;       // SM_I_S3 white button 2
+{endregion}
+
+{region "Edge detection"}
+rtrigButtonUnlock(CLK := bButtonUnlock);
+rtrigButtonReset(CLK := bButtonReset);
+{endregion}
+
+{region "Unlock request - set by white button 1, cleared by white button 2"}
+IF NOT q_bCommunicationOk OR rtrigButtonReset.Q THEN
+    bUnlockRequestLatched := FALSE;
+ELSIF rtrigButtonUnlock.Q THEN
+    bUnlockRequestLatched := TRUE;
+END_IF
+{endregion}
+
+{region "Reset request - white button 2, given when the guard reports locked"}
+// The TwinSAFE restart needs the guard closed and locked, so the request waits for LM_I_UK.
+q_bResetRequest := FALSE;
+IF NOT q_bCommunicationOk OR tonResetWait.Q THEN
+    bResetPending := FALSE;
+ELSIF rtrigButtonReset.Q THEN
+    bResetPending := TRUE;
+ELSIF bResetPending AND q_bLocked THEN
+    bResetPending := FALSE;
+    q_bResetRequest := TRUE;
+END_IF
+
+tonResetWait(IN := bResetPending, PT := RESET_WAIT_TIME);
+{endregion}
+
+{region "Lamps (Module 5 Output Byte 1, manual ch. 10.8)"}
+byLamps := 0;
+IF q_bCommunicationOk THEN
+    byLamps.1 := bUnlockRequestLatched;                                 // SM_O_H2 lamp button 1
+    byLamps.2 := (q_bDoorClosed AND NOT q_bLocked) OR bResetPending;    // SM_O_H3 lamp button 2
+END_IF
+{endregion}
+
+{region "Outputs"}
+q_byLampsRaw := byLamps;
+q_bUnlockRequest := bUnlockRequestLatched;
+{endregion}
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

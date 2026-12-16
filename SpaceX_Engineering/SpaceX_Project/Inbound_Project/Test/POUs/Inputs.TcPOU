@@ -34,6 +34,18 @@ Control.VTD.Motor.stProcessInput.bWcStateError := IO_VFDs.VTD_WcState;
 Control.VTD.Motor.stProcessInput.uiEcState := IO_VFDs.VTD_EcState;
 {endregion}
 
+{region "Gate lock 44SD1 - Euchner MGB2 standard data (MBM-EC, non-safe)"}
+// Status and buttons only, never for safety. USINT_TO_BYTE keeps the bit pattern (same size).
+Control.Gate_Lock.byBusDiagRaw := USINT_TO_BYTE(IO_RemoteModules._44SD1_M2_INPUT_BYTE_1);      // MBM diagnostics
+Control.Gate_Lock.byBusErrorCodeRaw := USINT_TO_BYTE(IO_RemoteModules._44SD1_M2_INPUT_BYTE_2); // MBM error code
+Control.Gate_Lock.byLockStatusRaw := USINT_TO_BYTE(IO_RemoteModules._44SD1_M3_INPUT_BYTE_1);   // Locking module status
+Control.Gate_Lock.byDoorStatusRaw := USINT_TO_BYTE(IO_RemoteModules._44SD1_M3_INPUT_BYTE_2);   // Door, bolt, lock
+Control.Gate_Lock.byButtonsRaw := USINT_TO_BYTE(IO_RemoteModules._44SD1_M5_INPUT_BYTE_1);      // White buttons
+
+Control.Gate_Lock.bWcStateError := IO_RemoteModules._44SD1_WcState;
+Control.Gate_Lock.uiEcState := IO_RemoteModules._44SD1_EcState;
+{endregion}
+
 Inputs := TRUE;
 ]]></ST>
     </Implementation>
