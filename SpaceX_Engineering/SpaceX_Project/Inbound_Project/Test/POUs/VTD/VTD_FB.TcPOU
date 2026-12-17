@@ -68,6 +68,14 @@ VAR
 	rAccelerationFactor_pct:  REAL;     // [%] of SEW_Ramp_At_100pct
 	uiDriveRamp:  UINT;                 // [user units]
 	diPalletWeight:  DINT;
+	bEnableHold:  BOOL;                 // Drive enable kept after the start was removed (ramp stop)
+	tonEnableHold:  TON;                // Limits bEnableHold to ENABLE_HOLD_MAX
+END_VAR
+
+VAR CONSTANT
+	// Max time the drive enable (brake released) stays on after the motion command was removed,
+	// while the motor decelerates with the PO 4 ramp. Then the enable is removed anyway.
+	ENABLE_HOLD_MAX:  TIME := T#5S;
 END_VAR
 
 VAR_TEMP
@@ -1232,6 +1240,228 @@ END_VAR]]></Declaration>
 // {endregion}
 // // END_IF;
 // 
+{region "Modes, manual and error handling - active part (SpaceX, 2026-12-17)"}
+    // Active part of the legacy state machine above (kept as comments, unchanged).
+    // Scope decided by the user (2026-12-17): modes, manual (500), error state (400) and the
+    // error checks whose signals exist in SpaceX. Still commented until the signals and the
+    // positioning concept (MOVIKIT Positioning, DL50 via PI 7/8) are confirmed:
+    //  - automatic / semi-automatic travel (states 10..100), docking pins, safety stoppers;
+    //  - shuttle interlock (I_State);
+    //  - checks that use LE/AE position, overtravel, chain slack, level detect, docking pins.
+    // Same code as the legacy lines; changes are marked "SpaceX:".
+
+    // TODO: HMI reset (TIA: "Screen_DB_1".Reset_All / "VTD_HMI".Reset with the remote/local keys).
+    //       The RESET of the screen VTD reaches this block through VTD_Control.Instruction.Reset.
+    HMI_Reset := FALSE;
+
+    //Execute
+    R_Execulte(CLK := VTD_Control.Instruction.Execulte);
+
+    IF VTD_Control.Mode = 3 THEN
+        VTD_Control.Instruction.Enable := TRUE;
+    END_IF;
+
+    VTD_Control.Enabled := VTD_Control.Instruction.Enable;
+
+    VTD_Control.Mode := VTD_Control.Instruction.Mode_Change;
+
+    IF NOT VTD_Control.Enabled AND NOT VTD_Control.Error THEN
+        State := 0;
+    END_IF;
+
+    //MANUAL MODE
+    IF (VTD_Control.Mode = 1 OR VTD_Control.Mode = 5) AND NOT VTD_Control.Error AND VTD_Control.Enabled THEN
+        State := 500;
+    END_IF;
+
+    //Sensor allocations
+    // SpaceX: these VTD_Control.Inputs are not mapped in FC Inputs yet (FALSE). LE/AE not used.
+    Upper_limit := VTD_Control.Inputs.Upper_limit;
+    Ultimate_SlowDown := VTD_Control.Inputs.Ultimate_SlowDown;
+    Ultimate_Creep := VTD_Control.Inputs.Ultimate_Creep;
+    Lower_Limit := VTD_Control.Inputs.Lower_Limit;
+    Level_Detect1 := VTD_Control.Inputs.Level_Detect1;
+    Level_Detect2 := VTD_Control.Inputs.Level_Detect2;
+    DP1_Extended := VTD_Control.Inputs.DP1_Extended;
+    DP1_Retracted := VTD_Control.Inputs.DP1_Retracted;
+    DP2_Extended := VTD_Control.Inputs.DP2_Extended;
+    DP2_Retracted := VTD_Control.Inputs.DP2_Retracted;
+
+    //Cyclic checks
+    // Check for Pallet
+    IF Cnv_Sensors.Forward_Sensor OR Cnv_Sensors.Backward_Sensor THEN
+        VTD_Control.Pallet_Loaded := 1;//'Unknown';
+    ELSE
+        VTD_Control.Pallet_Loaded := 0;//'None';
+    END_IF;
+
+    //Docking pins
+    IF DP1_Extended AND DP2_Extended THEN
+        VTD_Control.LP_State := 1; //'Extended'
+    ELSIF DP1_Retracted AND DP2_Retracted THEN
+        VTD_Control.LP_State := 2; //'Retracted'
+    ELSE
+        VTD_Control.LP_State := 0; //'Unknown'
+    END_IF;
+    VTD_Control.DP_Extended := VTD_Control.LP_State = 1;
+
+    // Level detect
+    Level_Detect := Level_Detect1 AND Level_Detect2;
+
+    // SpaceX: Docked and Current_Level need the position (legacy: LinearEnc vs teach values).
+    // TODO: activate with the position from PI 7/8 in mm. Until then: not docked, between levels.
+    VTD_Control.Docked := FALSE;
+    VTD_Control.Current_Level := 0;
+
+    //Update Variables
+    IF VTD_Control.Current_Task_Type = 0 OR VTD_Control.Current_Task_Type = 1 THEN
+        VTD_Control.SM_State := State;
+    ELSIF VTD_Control.Current_Task_Type = 2 OR VTD_Control.Current_Task_Type = 3 THEN
+        VTD_Control.SM_State := I_State;
+    END_IF;
+
+    CASE State OF
+        0: //Idle
+            Last_State := State;
+            VTD_Control.Motor_UP := FALSE;
+            VTD_Control.Motor_Down := FALSE;
+            VTD_Control.Motor_Speed := 0;
+            DestinationLevel := CurrentlLevel := 0;
+            VTD_Control.Stopped := TRUE;
+            VTD_Control.Running := FALSE; // SpaceX: legacy cleared Running in the travel states
+            Watchdog(IN := FALSE,
+                     PT := T#0S);
+            // SpaceX: legacy goes to state 10 (standby) in semi-auto / auto. The automatic
+            // states are not active yet, so the VTD stays idle in modes 2 and 3.
+
+        400: // Error state
+            VTD_Control.Instruction.Move_To_Level := 0;
+            VTD_Control.Done := FALSE;// To report to order table
+            VTD_Control.Motor_UP := FALSE;
+            VTD_Control.Motor_Down := FALSE;
+            VTD_Control.Running := FALSE;
+            VTD_Control.Stopped := TRUE;
+            VTD_Control.Motor_Speed := 0;
+            DP1_Extend := DP2_Extend := FALSE;
+            DP1_Retract := DP2_Retract := FALSE;
+            // SpaceX: safety stopper instructions of the buffer levels (legacy loop over
+            // LCnv_Sys[].Cnv_Level[].Cnv1/Cnv2) not active yet.
+            //Reset timers
+            DP_Timer(IN := FALSE,
+                     PT := T#0S);
+            Watchdog(IN := FALSE,
+                     PT := T#0S);
+            LD_Timer(IN := FALSE,
+                     PT := T#0S);
+            CS_TImer(IN := FALSE,
+                     PT := T#0S);
+            LD_Timer_1(IN := FALSE,
+                       PT := T#0S);
+            IF VTD_Control.Instruction.Reset OR System_Control.Reset_All OR HMI_Reset THEN
+                VTD_Control.Error := FALSE;
+                VTD_Control.Warning := 0;
+                VTD_Control.Stopped := FALSE;
+                VTD_Control.Current_Task_Type := 0;
+                VTD_Control.VTD_Errors.Error_Word_1 := 0;
+                VTD_Control.VTD_Errors.Error_Word_2 := 0;
+                VTD_Control.VTD_Errors.Error_Word_3 := 0;
+                VTD_Control.VTD_Errors.Error_Word_4 := 0;
+                VTD_Control.VTD_Errors.Error_Word_5 := 0;
+                State := 0;
+            END_IF;
+
+        500: //MANUAL MODE
+            IF NOT VTD_Control.Error AND VTD_Control.Enabled THEN
+                //VTD - hold-to-run (Instruction.Manual_Up / Manual_Down)
+                IF VTD_Control.Instruction.Manual_Up AND NOT Upper_limit THEN
+                    VTD_Control.Motor_UP := TRUE;
+                    VTD_Control.Stopped := FALSE;
+                    VTD_Control.Running := TRUE;
+                    IF NOT (Ultimate_SlowDown OR Ultimate_Creep) THEN
+                        VTD_Control.Motor_Speed := VTD_Settings.Manual_Speed;
+                    END_IF;
+                ELSIF VTD_Control.Instruction.Manual_Down AND NOT Lower_Limit THEN
+                    VTD_Control.Motor_Down := TRUE;
+                    VTD_Control.Stopped := FALSE;
+                    VTD_Control.Running := TRUE;
+                    // SpaceX: legacy creep near the level below (LinearEnc + 300 with pins
+                    // extended) needs the position - not active.
+                    IF NOT (Ultimate_SlowDown OR Ultimate_Creep) THEN
+                        VTD_Control.Motor_Speed := VTD_Settings.Manual_Speed;
+                    END_IF;
+                ELSE
+                    VTD_Control.Motor_Speed := 0;
+                    VTD_Control.Stopped := TRUE;
+                    VTD_Control.Running := FALSE;
+                    VTD_Control.Motor_Down := FALSE;
+                    VTD_Control.Motor_UP := FALSE;
+                END_IF;
+
+                // SpaceX: manual docking pins (Manual_LP_Extend / Manual_LP_Retract) not active:
+                // the pin outputs (47RIO1 DOCKING_PINS_3KA1..4) are not defined yet.
+
+                IF VTD_Control.Mode <> 1 AND VTD_Control.Mode <> 5 THEN
+                    State := 0;
+                END_IF;
+            ELSE
+                // SpaceX: enable removed in manual -> no motion command.
+                VTD_Control.Motor_Speed := 0;
+                VTD_Control.Stopped := TRUE;
+                VTD_Control.Running := FALSE;
+                VTD_Control.Motor_Down := FALSE;
+                VTD_Control.Motor_UP := FALSE;
+            END_IF;
+    END_CASE;
+
+    //Cyclic error checks (signals available in SpaceX)
+    IF NOT Safety_OK THEN //SAFETY
+        Set_Bit_F(BIT_Number := 0,
+                  Variavel := VTD_Control.VTD_Errors.Error_Word_1);
+    END_IF;
+
+    IF VTD_Control.Instruction.Stop THEN //HMI STOP
+        Set_Bit_F(BIT_Number := 1,
+                  Variavel := VTD_Control.VTD_Errors.Error_Word_1);
+    END_IF;
+
+    //VFD ERROR (drive fault or communication error, previous cycle)
+    IF fbSewDrive.q_bError THEN
+        Set_Bit_F(BIT_Number := 7,
+                  Variavel := VTD_Control.VTD_Errors.Error_Word_4);
+    END_IF;
+
+    //Check if the limit switches have been hit (inputs not mapped yet, see above)
+    IF Upper_limit AND VTD_Control.Instruction.Manual_Up
+    THEN //24:6 Top overtravel limit reached.
+        Set_Bit_F(BIT_Number := 7,
+                  Variavel := VTD_Control.VTD_Errors.Error_Word_2);
+        IF VTD_Control.Mode = 2 OR VTD_Control.Mode = 3 THEN
+            State := 400;
+        ELSE
+            State := 0;
+        END_IF;
+    ELSIF Lower_Limit AND VTD_Control.Instruction.Manual_Down
+    THEN //24:7 Bottom overtravel limit reached.
+        Set_Bit_F(BIT_Number := 8,
+                  Variavel := VTD_Control.VTD_Errors.Error_Word_2);
+        IF VTD_Control.Mode = 2 OR VTD_Control.Mode = 3 THEN
+            State := 400;
+        ELSE
+            State := 0;
+        END_IF;
+    END_IF;
+
+    // go to error state
+    IF VTD_Control.VTD_Errors.Error_Word_1 <> 0 OR
+        VTD_Control.VTD_Errors.Error_Word_2 <> 0 OR
+        VTD_Control.VTD_Errors.Error_Word_3 <> 0 OR
+        VTD_Control.VTD_Errors.Error_Word_4 <> 0 OR
+        VTD_Control.VTD_Errors.Error_Word_5 <> 0 THEN
+        VTD_Control.Error := TRUE;
+        State := 400;
+    END_IF;
+{endregion}
+
 {region "VFD - SEW MOVIPRO, MOVIKIT Positioning Drive, speed mode (200)"}
     // Adapted from the former G120/SinaSpeed region. The state machine above still
     // commands the motor exactly as before:
@@ -1287,13 +1517,27 @@ END_VAR]]></Declaration>
                                       65535.0));
 
     //ENABLE / START
-    bDriveMoveRequest := (VTD_Control.Motor_UP XOR VTD_Control.Motor_Down) AND MainSetpoint1 <> 0;
+    // The drive enable (PO 1.0 + 1.1) releases the brake. It is set ONLY together with a motion
+    // command, never at standstill, so the brake never opens while the VTD is not commanded to
+    // move (user requirement 2026-12-17: the platform must not drop).
+    //  - Motion command: one direction, setpoint <> 0 and a ramp > 0 (settings configured).
+    //  - When the command is removed, the enable is kept only while the motor still turns
+    //    (stop with the PO 4 ramp, start = 0), at most ENABLE_HOLD_MAX; then it is removed
+    //    (FCB 14 emergency stop ramp, the drive applies the brake).
+    //  - The motor turning alone (no command) never sets the enable.
+    //  - Safety_OK or a VTD error removes the enable immediately (FCB 14).
+    bDriveMoveRequest := (VTD_Control.Motor_UP XOR VTD_Control.Motor_Down) AND MainSetpoint1 <> 0
+                         AND uiDriveRamp > 0;
 
-    // Keep the enable until the motor has stopped, so a normal stop (start = 0)
-    // decelerates with the PO 4 ramp before the brake is applied.
-    // Safety_OK or a VTD error removes the enable immediately (FCB 14 emergency stop ramp).
-    bDriveEnable := Safety_OK AND NOT VTD_Control.Error
-                    AND (bDriveMoveRequest OR VTD_Control.Motor.stStatus.bMotorTurning);
+    tonEnableHold(IN := bEnableHold AND NOT bDriveMoveRequest,
+                  PT := ENABLE_HOLD_MAX);
+    IF bDriveMoveRequest THEN
+        bEnableHold := TRUE;
+    ELSIF NOT VTD_Control.Motor.stStatus.bMotorTurning OR tonEnableHold.Q THEN
+        bEnableHold := FALSE;
+    END_IF
+
+    bDriveEnable := Safety_OK AND NOT VTD_Control.Error AND bEnableHold;
 
     bDriveFaultReset := VTD_Control.Instruction.Reset OR System_Control.Reset_All OR HMI_Reset;
 

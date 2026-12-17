@@ -1,0 +1,19 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="E_Keyence_SrxReadState" Id="{c3db7271-1ecf-4a87-b0c9-1cec958739f2}">
+    <Declaration><![CDATA[// Read sequence of FB_Keyence_SrxReader (Keyence SR-X code reader on PROFINET).
+// Source: manual SR-X UM N80BR ch. 17, p. 143 (example 1: level trigger, data handshake disabled).
+{attribute 'qualified_only'}
+{attribute 'strict'}
+TYPE E_Keyence_SrxReadState :
+(
+    Idle := 0,              // No read; Read Request and Read Complete Clear are 0
+    Reading := 10,          // Read Request = 1, waiting for Read Complete
+    Stopping := 20,         // Read Request = 0 after STOP or the read timeout, waiting for the failed result
+    ClearComplete := 30,    // Read Complete Clear = 1, waiting for Read Complete = 0
+    Fault := 90             // The reader did not answer the handshake; left with Error Clear
+);
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

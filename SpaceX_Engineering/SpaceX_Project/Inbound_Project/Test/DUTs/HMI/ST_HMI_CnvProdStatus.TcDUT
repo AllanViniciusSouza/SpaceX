@@ -1,0 +1,22 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_HMI_CnvProdStatus" Id="{8086256b-6d4b-434a-99e2-9a461e7d2ede}">
+    <Declaration><![CDATA[// PLC -> HMI: production function blocks on the screen CNV. Written by FB_CNV_Production.
+TYPE ST_HMI_CnvProdStatus :
+STRUCT
+    bOwnerProduction : BOOL;   // TRUE = production FBs own the drives of the screen
+    iDevice : INT := -1;       // Device of the commands: 0 = extractor, 1..6 = buffer L1..L6, -1 = none
+    bModeDisabled : BOOL;      // Mode of the device
+    bModeManual : BOOL;
+    bModeSemi : BOOL;
+    bModeAuto : BOOL;
+    bEnabled : BOOL;           // Instruction.Enable of the device
+    bJogForward : BOOL;        // Jog forward command active
+    bJogBackward : BOOL;       // Jog backward command active
+    sLine1 : STRING(120);      // Owner, device, mode, state
+    sLine2 : STRING(120);      // Error words, drive status
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

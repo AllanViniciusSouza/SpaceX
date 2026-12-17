@@ -23,8 +23,15 @@
 //  - Not a safety function. STO / safety stops act in the drives (FB_SEW_VelocityDrive reports
 //    not ready, the pair control stops the motion).
 FUNCTION_BLOCK FB_CNV_ManualPair
+VAR_OUTPUT
+    q_iDeviceA : INT := -1;    // Selected device A (0 = extractor, 1..6 = buffer L1..L6, -1 = none), for the pop-up SETTINGS
+    q_iDeviceB : INT := -1;    // Selected device B, same index
+END_VAR
 VAR
     fbPair : FB_Cnv_PairControl;
+    // Pair settings of this cycle: times from GVL_HMI_CNV.stPairSettings, speeds and ramps of each
+    // device from the production settings Settings.ECnv / LCnv[n] (single source, 2026-12-17).
+    stSettings : ST_CnvPairSettings;
     afbDrive : ARRAY[0..6] OF FB_SEW_VelocityDrive;        // 0 = ECnv, 1..6 = LCnv[1..6]
 
     astProcessInput : ARRAY[0..6] OF ST_SEW_ProcessInput5;
@@ -108,12 +115,32 @@ FOR i := 1 TO 6 DO
 END_FOR
 {endregion}
 
+{region "Settings: speeds and ramps from the production settings (single source, 2026-12-17)"}
+// Pair times (jog max time, timeouts, run-on) stay in GVL_HMI_CNV.stPairSettings. The speeds and
+// ramps of each device come from Settings.ECnv / Settings.LCnv[n] (PERSISTENT, pop-up SETTINGS):
+// PO 2 [user units] = speed * rSewSpeedPerUnit, as in EConveyor_FB / Buffer_Conveyor_FB.
+// GVL_HMI_CNV.stPairSettings.astDevice[] is not used any more.
+stSettings := GVL_HMI_CNV.stPairSettings;
+stSettings.astDevice[0].iManualSpeed := REAL_TO_INT(LIMIT(0.0, UINT_TO_REAL(Settings.ECnv.Manual_Speed) * Settings.ECnv.rSewSpeedPerUnit, 32767.0));
+stSettings.astDevice[0].iTransferSpeed := REAL_TO_INT(LIMIT(0.0, UINT_TO_REAL(Settings.ECnv.Full_Speed) * Settings.ECnv.rSewSpeedPerUnit, 32767.0));
+stSettings.astDevice[0].uiAcceleration := Settings.ECnv.uiSewAcceleration;
+stSettings.astDevice[0].uiDeceleration := Settings.ECnv.uiSewDeceleration;
+FOR i := 1 TO 6 DO
+    stSettings.astDevice[i].iManualSpeed := REAL_TO_INT(LIMIT(0.0, UINT_TO_REAL(Settings.LCnv[i].Manual_Speed) * Settings.LCnv[i].rSewSpeedPerUnit, 32767.0));
+    stSettings.astDevice[i].iTransferSpeed := REAL_TO_INT(LIMIT(0.0, UINT_TO_REAL(Settings.LCnv[i].Full_Speed) * Settings.LCnv[i].rSewSpeedPerUnit, 32767.0));
+    stSettings.astDevice[i].uiAcceleration := Settings.LCnv[i].uiSewAcceleration;
+    stSettings.astDevice[i].uiDeceleration := Settings.LCnv[i].uiSewDeceleration;
+END_FOR
+{endregion}
+
 {region "Pair control"}
 fbPair(
     i_astDevice := astFeedback,
     i_astPair := astPair,
-    i_stSettings := GVL_HMI_CNV.stPairSettings,
+    i_stSettings := stSettings,
     io_stCommand := GVL_HMI_CNV.stPairCommand);
+q_iDeviceA := fbPair.q_stStatus.iDeviceA;
+q_iDeviceB := fbPair.q_stStatus.iDeviceB;
 {endregion}
 
 {region "Drives (SEW MOVIKIT Velocity, 5 PD)"}
@@ -124,8 +151,8 @@ FOR i := 0 TO 6 DO
         i_bStart := fbPair.q_astRequest[i].bStart,
         i_bFaultReset := tpFaultReset.Q,
         i_iSpeedSetpoint := fbPair.q_astRequest[i].iSpeed,
-        i_uiAcceleration := GVL_HMI_CNV.stPairSettings.astDevice[i].uiAcceleration,
-        i_uiDeceleration := GVL_HMI_CNV.stPairSettings.astDevice[i].uiDeceleration);
+        i_uiAcceleration := stSettings.astDevice[i].uiAcceleration,
+        i_uiDeceleration := stSettings.astDevice[i].uiDeceleration);
 END_FOR
 {endregion}
 

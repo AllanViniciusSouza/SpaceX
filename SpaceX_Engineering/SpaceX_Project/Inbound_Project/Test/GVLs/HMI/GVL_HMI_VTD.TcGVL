@@ -15,7 +15,11 @@ VAR_GLOBAL
 
     // Screen "VTD" - operation
     stStatus : ST_HMI_VtdStatus;     // PLC -> HMI (TODO: FC_VtdHmiUpdate after the Control refactor)
-    stCommand : ST_HMI_VtdCommand;   // HMI -> PLC
+    stCommand : ST_HMI_VtdCommand;   // HMI -> PLC, read by FB_VTD_Production
+
+    // Pop-up SETTINGS of the screen VTD (FB_VTD_SettingsHmi)
+    stSettingsCommand : ST_HMI_SettingsCommand;  // HMI -> PLC: open, save, reload
+    stSettingsEdit : ST_HMI_VtdSettingsEdit;     // HMI <-> PLC: edit copy of Settings.VTD
 END_VAR
 
 VAR_GLOBAL PERSISTENT

@@ -12,6 +12,12 @@ STRUCT
 	Slow_Speed:	UINT;
 	Full_Speed:	UINT;
 	Manual_Speed:	UINT;
+
+	// SEW MOVIKIT Velocity scaling (user units from MOVISUITE). 0 = not configured: the extractor does not move.
+	// Motor.Speed uses the units of Full_Speed / Slow_Speed / Manual_Speed (same as Buffer_Cnv_Settings_DUT).
+	rSewSpeedPerUnit:	REAL;     // PO 2 setpoint [user units] per 1 unit of Motor.Speed
+	uiSewAcceleration:	UINT;    // PO 3 acceleration [user units]
+	uiSewDeceleration:	UINT;    // PO 4 deceleration [user units]
 END_STRUCT
 END_TYPE
 ]]></Declaration>

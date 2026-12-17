@@ -1,0 +1,172 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_CNV_SettingsHmi" Id="{c13a255a-76b0-4554-9245-4a7e24ae15aa}" SpecialFunc="None">
+    <Declaration><![CDATA[// Pop-up SETTINGS of the screen CNV: shows and edits the production settings of the conveyors
+// selected on the screen, A and B side by side (Settings.ECnv / Settings.LCnv[n], PERSISTENT).
+//  - OPEN (button SETTINGS of the screen) and RELOAD copy Settings -> edit copy
+//    (GVL_HMI_CNV.stSettingsEdit). The pop-up is modal, so the selection cannot change while open.
+//  - SAVE validates the edit copy of each selected conveyor and writes it to Settings, all or
+//    nothing. Refused while a selected conveyor turns or has a motion command.
+//  - Extractor: ECnv_Settings_DUT has no Safety_stop_Timeout (field deactivated, not saved).
+//  - Values take effect at once in EConveyor_FB / Buffer_Conveyor_FB and the pair control.
+// Validation (limits of the PLC code, not of the machine): speed x rSewSpeedPerUnit <= 32767
+// user units (PO 2 is an INT), rSewSpeedPerUnit >= 0, conveyor level 0..6.
+// Called by MAIN once per cycle.
+FUNCTION_BLOCK FB_CNV_SettingsHmi
+VAR_INPUT
+    i_iDeviceA : INT := -1;                   // Selected device A (0 = extractor, 1..6 = L1..L6, -1 = none)
+    i_iDeviceB : INT := -1;                   // Selected device B
+END_VAR
+VAR_IN_OUT
+    io_stCommand : ST_HMI_SettingsCommand;    // GVL_HMI_CNV.stSettingsCommand
+    io_stEdit : ST_HMI_CnvSettingsEdit;       // GVL_HMI_CNV.stSettingsEdit
+END_VAR
+VAR
+    rtOpen : R_TRIG;
+    rtSave : R_TRIG;
+    rtReload : R_TRIG;
+    aiSelected : ARRAY[1..2] OF INT;
+    k : INT;
+    iDev : INT;
+    bOk : BOOL;
+    bAnySelected : BOOL;
+    bMoving : BOOL;
+    rMaxSetpoint : REAL;
+    stCheck : Buffer_Cnv_Settings_DUT;
+    stEmpty : Buffer_Cnv_Settings_DUT;        // All 0, for a column without conveyor
+    sError : STRING(120);
+    sSaved : STRING(120);
+END_VAR
+VAR CONSTANT
+    MAX_SETPOINT : REAL := 32767.0;           // PO 2 speed setpoint is an INT [user units]
+    MAX_LEVEL : UINT := 6;                    // Buffer levels 1..6 (0 = not set)
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[rtOpen(CLK := io_stCommand.bOpen);
+rtSave(CLK := io_stCommand.bSave);
+rtReload(CLK := io_stCommand.bReload);
+
+aiSelected[1] := i_iDeviceA;
+aiSelected[2] := i_iDeviceB;
+
+{region "Load: Settings -> edit copy (OPEN, RELOAD)"}
+IF rtOpen.Q OR rtReload.Q THEN
+    FOR k := 1 TO 2 DO
+        iDev := aiSelected[k];
+        io_stEdit.astDevice[k].iDevice := iDev;
+        io_stEdit.astDevice[k].bNotSelected := NOT ((iDev >= 0) AND (iDev <= 6));
+        io_stEdit.astDevice[k].bNoSafetyStop := io_stEdit.astDevice[k].bNotSelected OR (iDev = 0);
+        io_stEdit.astDevice[k].stSettings := stEmpty;
+        IF iDev = 0 THEN
+            io_stEdit.astDevice[k].sName := 'Extractor';
+            io_stEdit.astDevice[k].stSettings.ID := Settings.ECnv.ID;
+            io_stEdit.astDevice[k].stSettings.Barcode_ID := Settings.ECnv.Barcode_ID;
+            io_stEdit.astDevice[k].stSettings.Cnv_Level := Settings.ECnv.Cnv_Level;
+            io_stEdit.astDevice[k].stSettings.TC_Time := Settings.ECnv.TC_Time;
+            io_stEdit.astDevice[k].stSettings.Transfer_Time := Settings.ECnv.Transfer_Time;
+            io_stEdit.astDevice[k].stSettings.Pallet_Align_Time := Settings.ECnv.Pallet_Align_Time;
+            io_stEdit.astDevice[k].stSettings.Slow_Speed := Settings.ECnv.Slow_Speed;
+            io_stEdit.astDevice[k].stSettings.Full_Speed := Settings.ECnv.Full_Speed;
+            io_stEdit.astDevice[k].stSettings.Manual_Speed := Settings.ECnv.Manual_Speed;
+            io_stEdit.astDevice[k].stSettings.rSewSpeedPerUnit := Settings.ECnv.rSewSpeedPerUnit;
+            io_stEdit.astDevice[k].stSettings.uiSewAcceleration := Settings.ECnv.uiSewAcceleration;
+            io_stEdit.astDevice[k].stSettings.uiSewDeceleration := Settings.ECnv.uiSewDeceleration;
+        ELSIF (iDev >= 1) AND (iDev <= 6) THEN
+            io_stEdit.astDevice[k].sName := CONCAT('Buffer L', INT_TO_STRING(iDev));
+            io_stEdit.astDevice[k].stSettings := Settings.LCnv[iDev];
+        ELSE
+            io_stEdit.astDevice[k].sName := '---';
+        END_IF
+    END_FOR
+
+    io_stEdit.bMessageAlarm := FALSE;
+    IF io_stEdit.astDevice[1].bNotSelected AND io_stEdit.astDevice[2].bNotSelected THEN
+        io_stEdit.sMessage := 'No conveyor selected: close, touch a conveyor tile (A, then B) and open SETTINGS again';
+    ELSE
+        io_stEdit.sMessage := 'Settings loaded - change the values and press SAVE';
+    END_IF
+END_IF
+{endregion}
+
+{region "Save: validate, then edit copy -> Settings (all or nothing)"}
+IF rtSave.Q THEN
+    bOk := TRUE;
+    bAnySelected := FALSE;
+    sError := '';
+
+    FOR k := 1 TO 2 DO
+        iDev := io_stEdit.astDevice[k].iDevice;
+        IF bOk AND NOT io_stEdit.astDevice[k].bNotSelected AND (iDev >= 0) AND (iDev <= 6) THEN
+            bAnySelected := TRUE;
+            stCheck := io_stEdit.astDevice[k].stSettings;
+            rMaxSetpoint := UINT_TO_REAL(MAX(MAX(stCheck.Full_Speed, stCheck.Slow_Speed), stCheck.Manual_Speed))
+                            * stCheck.rSewSpeedPerUnit;
+
+            // Motion: raw PI 1.4 "motor turning" or a motion command of the production FB
+            IF iDev = 0 THEN
+                bMoving := UINT_TO_WORD(Control.ECnv.Motor.stProcessInput.aWord[1]).4
+                           OR Control.ECnv.Motor.Forward OR Control.ECnv.Motor.Reverse;
+            ELSE
+                bMoving := UINT_TO_WORD(Control.LCnv[iDev].Motor.stProcessInput.aWord[1]).4
+                           OR Control.LCnv[iDev].Motor.Forward OR Control.LCnv[iDev].Motor.Reverse;
+            END_IF
+
+            IF stCheck.rSewSpeedPerUnit < 0.0 THEN
+                bOk := FALSE;
+                sError := CONCAT(io_stEdit.astDevice[k].sName, ': SEW speed per unit < 0');
+            ELSIF rMaxSetpoint > MAX_SETPOINT THEN
+                bOk := FALSE;
+                sError := CONCAT(io_stEdit.astDevice[k].sName, ': speed x SEW speed per unit > 32767 user units');
+            ELSIF stCheck.Cnv_Level > MAX_LEVEL THEN
+                bOk := FALSE;
+                sError := CONCAT(io_stEdit.astDevice[k].sName, ': conveyor level > 6');
+            ELSIF bMoving THEN
+                bOk := FALSE;
+                sError := CONCAT(io_stEdit.astDevice[k].sName, ': conveyor moving - stop it first');
+            END_IF
+        END_IF
+    END_FOR
+
+    IF NOT bAnySelected THEN
+        io_stEdit.sMessage := 'NOT saved - no conveyor selected';
+        io_stEdit.bMessageAlarm := TRUE;
+    ELSIF NOT bOk THEN
+        io_stEdit.sMessage := CONCAT('NOT saved - ', sError);
+        io_stEdit.bMessageAlarm := TRUE;
+    ELSE
+        sSaved := 'Saved:';
+        FOR k := 1 TO 2 DO
+            iDev := io_stEdit.astDevice[k].iDevice;
+            IF NOT io_stEdit.astDevice[k].bNotSelected THEN
+                stCheck := io_stEdit.astDevice[k].stSettings;
+                IF iDev = 0 THEN
+                    // ECnv_Settings_DUT: same fields, no Safety_stop_Timeout
+                    Settings.ECnv.ID := stCheck.ID;
+                    Settings.ECnv.Barcode_ID := stCheck.Barcode_ID;
+                    Settings.ECnv.Cnv_Level := stCheck.Cnv_Level;
+                    Settings.ECnv.TC_Time := stCheck.TC_Time;
+                    Settings.ECnv.Transfer_Time := stCheck.Transfer_Time;
+                    Settings.ECnv.Pallet_Align_Time := stCheck.Pallet_Align_Time;
+                    Settings.ECnv.Slow_Speed := stCheck.Slow_Speed;
+                    Settings.ECnv.Full_Speed := stCheck.Full_Speed;
+                    Settings.ECnv.Manual_Speed := stCheck.Manual_Speed;
+                    Settings.ECnv.rSewSpeedPerUnit := stCheck.rSewSpeedPerUnit;
+                    Settings.ECnv.uiSewAcceleration := stCheck.uiSewAcceleration;
+                    Settings.ECnv.uiSewDeceleration := stCheck.uiSewDeceleration;
+                    sSaved := CONCAT(sSaved, ' Extractor');
+                ELSIF (iDev >= 1) AND (iDev <= 6) THEN
+                    Settings.LCnv[iDev] := stCheck;
+                    sSaved := CONCAT(sSaved, CONCAT(' ', io_stEdit.astDevice[k].sName));
+                END_IF
+            END_IF
+        END_FOR
+        io_stEdit.sMessage := sSaved;
+        io_stEdit.bMessageAlarm := FALSE;
+    END_IF
+END_IF
+{endregion}
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

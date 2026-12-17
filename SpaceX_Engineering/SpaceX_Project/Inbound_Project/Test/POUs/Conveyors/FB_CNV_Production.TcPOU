@@ -1,0 +1,259 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_CNV_Production" Id="{06d08e24-cae2-4b23-a276-06307288dca8}" SpecialFunc="None">
+    <Declaration><![CDATA[// Production function blocks of the screen CNV: extractor (EConveyor_FB) and buffer level
+// conveyors (Buffer_Conveyor_FB, levels 1..6), with the HMI commands of the screen CNV.
+// Used to run the production code on the test bench (motors on the bench, 2026-12-17).
+//
+// Owner of the drives (PO words of Control.ECnv / Control.LCnv[1..6].Motor):
+//  - OWNER = test tools (default): FB_CNV_ManualPair writes the PO; the production FBs are not
+//    called.
+//  - OWNER = production: MAIN calls this block after FB_CNV_ManualPair; the production FBs
+//    overwrite the PO words and Control status of the same cycle.
+//  - The owner changes only when no conveyor motor of the screen turns (PI 1.4) and no
+//    production FB commands a motion.
+//
+// HMI commands (GVL_HMI_CNV.stProdCommand) act on the last conveyor tile touched
+// (i_iTap, read by MAIN before FB_CNV_ManualPair resets it): mode, enable, jog, reset, stop.
+//
+// Safety_OK of each FB = drive status PI 1.1 "STO inactive" (STO through FSoE / TwinSAFE;
+// the standard PLC has no other safety status). FALSE latches error 11:1 until RESET.
+//
+// Settings: Settings.ECnv / Settings.LCnv[1..6] (PERSISTENT), edited in the pop-up SETTINGS of
+// the screen CNV (FB_CNV_SettingsHmi).
+//
+// Not a safety function. STO and the safety stops act in the drives / TwinSAFE.
+FUNCTION_BLOCK FB_CNV_Production
+VAR_INPUT
+    i_iTap : INT := -1;                       // Tile touched this cycle (0 = extractor, 1..6 = L1..L6, -1 = none)
+END_VAR
+VAR_IN_OUT
+    io_stCommand : ST_HMI_CnvProdCommand;     // GVL_HMI_CNV.stProdCommand
+END_VAR
+VAR_OUTPUT
+    q_bOwnerProduction : BOOL;                // TRUE = the production FBs own the drives
+    q_stStatus : ST_HMI_CnvProdStatus;        // To GVL_HMI_CNV.stProdStatus
+END_VAR
+VAR
+    fbECnv : EConveyor_FB;
+    afbLCnv : ARRAY[1..6] OF Buffer_Conveyor_FB;
+
+    iDevice : INT := -1;                      // Device of the HMI commands
+    bOwnerProduction : BOOL;
+    rtOwner : R_TRIG;
+    rtEnable : R_TRIG;
+    rtModeDisabled : R_TRIG;
+    rtModeManual : R_TRIG;
+    rtModeSemi : R_TRIG;
+    rtModeAuto : R_TRIG;
+
+    bAnyMotorTurning : BOOL;
+    bAnyMotionCommand : BOOL;
+    abSafetyOk : ARRAY[0..6] OF BOOL;         // PI 1.1 STO inactive per drive (0 = ECnv)
+    i : INT;
+
+    // Status of the selected device (for the HMI text)
+    uiMode : UINT;
+    uiState : UINT;
+    bEnable : BOOL;
+    bError : BOOL;
+    stErrors : Cnv_Errors_DUT;
+    stDrive : ST_SEW_VelocityStatus;
+    bDriveSafetyOk : BOOL;
+    sName : STRING(20);
+    sMode : STRING(20);
+    sDrive : STRING(40);
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[{region "Selected device and HMI edges"}
+IF (i_iTap >= 0) AND (i_iTap <= 6) THEN
+    iDevice := i_iTap;
+END_IF
+
+rtOwner(CLK := io_stCommand.bOwnerToggle);
+rtEnable(CLK := io_stCommand.bEnableToggle);
+rtModeDisabled(CLK := io_stCommand.bModeDisabled);
+rtModeManual(CLK := io_stCommand.bModeManual);
+rtModeSemi(CLK := io_stCommand.bModeSemi);
+rtModeAuto(CLK := io_stCommand.bModeAuto);
+{endregion}
+
+{region "Safety status and motion of the drives"}
+// PI 1.1 "STO inactive" from the raw status word (Inputs). Same-size conversion keeps the bits.
+abSafetyOk[0] := UINT_TO_WORD(Control.ECnv.Motor.stProcessInput.aWord[1]).1;
+bAnyMotorTurning := UINT_TO_WORD(Control.ECnv.Motor.stProcessInput.aWord[1]).4;
+bAnyMotionCommand := Control.ECnv.Motor.Forward OR Control.ECnv.Motor.Reverse;
+FOR i := 1 TO 6 DO
+    abSafetyOk[i] := UINT_TO_WORD(Control.LCnv[i].Motor.stProcessInput.aWord[1]).1;
+    bAnyMotorTurning := bAnyMotorTurning OR UINT_TO_WORD(Control.LCnv[i].Motor.stProcessInput.aWord[1]).4;
+    bAnyMotionCommand := bAnyMotionCommand OR Control.LCnv[i].Motor.Forward OR Control.LCnv[i].Motor.Reverse;
+END_FOR
+{endregion}
+
+{region "Owner of the drives"}
+// Change only at standstill. While the production FBs own the drives, a motion command of a
+// production FB also blocks the change.
+IF rtOwner.Q AND NOT bAnyMotorTurning AND NOT (bOwnerProduction AND bAnyMotionCommand) THEN
+    bOwnerProduction := NOT bOwnerProduction;
+    IF NOT bOwnerProduction THEN
+        // Back to the test tools: leave the production FBs disabled, without motion commands.
+        Control.ECnv.Instruction.Enable := FALSE;
+        Control.ECnv.Instruction.Foward := FALSE;
+        Control.ECnv.Instruction.Backward := FALSE;
+        FOR i := 1 TO 6 DO
+            Control.LCnv[i].Instruction.Enable := FALSE;
+            Control.LCnv[i].Instruction.Foward := FALSE;
+            Control.LCnv[i].Instruction.Backward := FALSE;
+        END_FOR
+    END_IF
+END_IF
+q_bOwnerProduction := bOwnerProduction;
+{endregion}
+
+{region "HMI commands -> Control.ECnv / Control.LCnv[n].Instruction"}
+// Jog, reset and stop act only on the selected device; the others get FALSE.
+Control.ECnv.Instruction.Foward := bOwnerProduction AND iDevice = 0 AND io_stCommand.bJogForward AND NOT io_stCommand.bJogBackward;
+Control.ECnv.Instruction.Backward := bOwnerProduction AND iDevice = 0 AND io_stCommand.bJogBackward AND NOT io_stCommand.bJogForward;
+Control.ECnv.Instruction.Reset := bOwnerProduction AND iDevice = 0 AND io_stCommand.bReset;
+Control.ECnv.Instruction.Stop := bOwnerProduction AND iDevice = 0 AND io_stCommand.bStop;
+FOR i := 1 TO 6 DO
+    Control.LCnv[i].Instruction.Foward := bOwnerProduction AND iDevice = i AND io_stCommand.bJogForward AND NOT io_stCommand.bJogBackward;
+    Control.LCnv[i].Instruction.Backward := bOwnerProduction AND iDevice = i AND io_stCommand.bJogBackward AND NOT io_stCommand.bJogForward;
+    Control.LCnv[i].Instruction.Reset := bOwnerProduction AND iDevice = i AND io_stCommand.bReset;
+    Control.LCnv[i].Instruction.Stop := bOwnerProduction AND iDevice = i AND io_stCommand.bStop;
+END_FOR
+
+IF bOwnerProduction THEN
+    IF iDevice = 0 THEN
+        IF rtModeDisabled.Q THEN Control.ECnv.Instruction.Mode_Change := 0; END_IF
+        IF rtModeManual.Q THEN Control.ECnv.Instruction.Mode_Change := 1; END_IF
+        IF rtModeSemi.Q THEN Control.ECnv.Instruction.Mode_Change := 2; END_IF
+        IF rtModeAuto.Q THEN Control.ECnv.Instruction.Mode_Change := 3; END_IF
+        IF rtEnable.Q THEN Control.ECnv.Instruction.Enable := NOT Control.ECnv.Instruction.Enable; END_IF
+    ELSIF iDevice >= 1 AND iDevice <= 6 THEN
+        IF rtModeDisabled.Q THEN Control.LCnv[iDevice].Instruction.Mode_Change := 0; END_IF
+        IF rtModeManual.Q THEN Control.LCnv[iDevice].Instruction.Mode_Change := 1; END_IF
+        IF rtModeSemi.Q THEN Control.LCnv[iDevice].Instruction.Mode_Change := 2; END_IF
+        IF rtModeAuto.Q THEN Control.LCnv[iDevice].Instruction.Mode_Change := 3; END_IF
+        IF rtEnable.Q THEN Control.LCnv[iDevice].Instruction.Enable := NOT Control.LCnv[iDevice].Instruction.Enable; END_IF
+    END_IF
+END_IF
+{endregion}
+
+// Settings: Settings.ECnv / Settings.LCnv[1..6] (PERSISTENT), edited in the pop-up SETTINGS of the
+// screen CNV. Until 2026-12-17 they were copied here from GVL_HMI_CNV.stPairSettings (TEST ONLY);
+// FC_Settings_MigrateFromTest kept those values once.
+
+{region "Production FBs (only while they own the drives)"}
+IF bOwnerProduction THEN
+    fbECnv(Cnv_Settings := Settings.ECnv,
+           VTD_Current_Level := Control.VTD.Current_Level,
+           Safety_OK := abSafetyOk[0],
+           CNV_In_Out := FALSE,
+           CNV1_2_Selected := 0,
+           Cnv_Control := Control.ECnv);
+
+    FOR i := 1 TO 6 DO
+        // TODO: Time_CheckPallet / Time_CheckNoPallet - values of the TIA MAIN not known (0 = no delay).
+        afbLCnv[i](Cnv_Settings := Settings.LCnv[i],
+                   VTD_Level := Control.VTD.Current_Level,
+                   Safety_OK := abSafetyOk[i],
+                   CNV_In_Out := FALSE,
+                   CNV1_2_Selected := 0,
+                   Time_CheckPallet := T#0S,
+                   Time_CheckNoPallet := T#0S,
+                   Cnv_Control := Control.LCnv[i]);
+    END_FOR
+END_IF
+{endregion}
+
+{region "HMI status"}
+uiMode := 0; uiState := 0; bEnable := FALSE; bError := FALSE;
+stErrors.Error_Word_1 := 0; stErrors.Error_Word_2 := 0; stErrors.Error_Word_3 := 0; stErrors.Error_Word_4 := 0;
+bDriveSafetyOk := FALSE;
+IF iDevice = 0 THEN
+    sName := 'Extractor';
+    uiMode := Control.ECnv.Mode;
+    uiState := Control.ECnv.SM_State;
+    bEnable := Control.ECnv.Instruction.Enable;
+    bError := Control.ECnv.Error;
+    stErrors := Control.ECnv.Cnv_Errors;
+    stDrive := Control.ECnv.Motor.stStatus;
+    bDriveSafetyOk := abSafetyOk[0];
+ELSIF iDevice >= 1 AND iDevice <= 6 THEN
+    sName := CONCAT('Buffer L', INT_TO_STRING(iDevice));
+    uiMode := Control.LCnv[iDevice].Mode;
+    uiState := Control.LCnv[iDevice].SM_State;
+    bEnable := Control.LCnv[iDevice].Instruction.Enable;
+    bError := Control.LCnv[iDevice].Error;
+    stErrors := Control.LCnv[iDevice].Cnv_Errors;
+    stDrive := Control.LCnv[iDevice].Motor.stStatus;
+    bDriveSafetyOk := abSafetyOk[iDevice];
+ELSE
+    sName := 'no conveyor touched';
+END_IF
+
+CASE uiMode OF
+    0: sMode := 'Disabled';
+    1: sMode := 'Manual';
+    2: sMode := 'Semi-auto';
+    3: sMode := 'Auto';
+    5: sMode := 'Maintenance';
+ELSE
+    sMode := CONCAT('Mode ', UINT_TO_STRING(uiMode));
+END_CASE
+
+IF iDevice < 0 THEN
+    sDrive := '';
+ELSIF NOT stDrive.bCommunicationOk THEN
+    sDrive := 'drive: no communication';
+ELSIF NOT bDriveSafetyOk THEN
+    sDrive := 'drive: STO active';
+ELSIF stDrive.bError THEN
+    sDrive := 'drive: fault';
+ELSIF stDrive.bMotorTurning THEN
+    sDrive := 'drive: turning';
+ELSE
+    sDrive := 'drive: ready';
+END_IF
+
+q_stStatus.bOwnerProduction := bOwnerProduction;
+q_stStatus.iDevice := iDevice;
+q_stStatus.bModeDisabled := (iDevice >= 0) AND (uiMode = 0);
+q_stStatus.bModeManual := (iDevice >= 0) AND (uiMode = 1);
+q_stStatus.bModeSemi := (iDevice >= 0) AND (uiMode = 2);
+q_stStatus.bModeAuto := (iDevice >= 0) AND (uiMode = 3);
+q_stStatus.bEnabled := bEnable;
+q_stStatus.bJogForward := bOwnerProduction AND (iDevice >= 0) AND io_stCommand.bJogForward;
+q_stStatus.bJogBackward := bOwnerProduction AND (iDevice >= 0) AND io_stCommand.bJogBackward;
+
+IF bOwnerProduction THEN
+    q_stStatus.sLine1 := 'PRODUCTION FB | ';
+ELSE
+    q_stStatus.sLine1 := 'TEST TOOLS own the drives (PROD FB off) | ';
+END_IF
+q_stStatus.sLine1 := CONCAT(q_stStatus.sLine1, sName);
+IF iDevice >= 0 THEN
+    q_stStatus.sLine1 := CONCAT(q_stStatus.sLine1, CONCAT(' | ', CONCAT(sMode, CONCAT(' | state ', UINT_TO_STRING(uiState)))));
+END_IF
+
+IF iDevice >= 0 THEN
+    q_stStatus.sLine2 := CONCAT('Err W1..W4: ', WORD_TO_STRING(stErrors.Error_Word_1));
+    q_stStatus.sLine2 := CONCAT(q_stStatus.sLine2, CONCAT(' ', WORD_TO_STRING(stErrors.Error_Word_2)));
+    q_stStatus.sLine2 := CONCAT(q_stStatus.sLine2, CONCAT(' ', WORD_TO_STRING(stErrors.Error_Word_3)));
+    q_stStatus.sLine2 := CONCAT(q_stStatus.sLine2, CONCAT(' ', WORD_TO_STRING(stErrors.Error_Word_4)));
+    IF bError THEN
+        q_stStatus.sLine2 := CONCAT(q_stStatus.sLine2, ' (ERROR - RESET) | ');
+    ELSE
+        q_stStatus.sLine2 := CONCAT(q_stStatus.sLine2, ' | ');
+    END_IF
+    q_stStatus.sLine2 := CONCAT(q_stStatus.sLine2, sDrive);
+ELSE
+    q_stStatus.sLine2 := 'Touch a conveyor tile to select it';
+END_IF
+{endregion}
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_HMI_BarcodeReaderCommand" Id="{a95dea78-7ff8-4e8c-ac81-0aaf4ebaee01}">
+    <Declaration><![CDATA[// TEST ONLY - commands of one code reader on the screen BarcodeTest. HMI -> PLC.
+// Read by FB_Barcode_ReaderTest (MAIN) from GVL_HMI_Barcode.astReaderCommand[n].
+TYPE ST_HMI_BarcodeReaderCommand :
+STRUCT
+    bRead : BOOL;           // Tap READ: one read (rising edge)
+    bStop : BOOL;           // Tap STOP: stops the read and the continuous mode
+    bContinuous : BOOL;     // Toggle CONTINUOUS: request only, reset by the PLC when stopped or refused
+    bErrorClear : BOOL;     // Tap CLEAR ERROR: Error Clear to the reader (rising edge)
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

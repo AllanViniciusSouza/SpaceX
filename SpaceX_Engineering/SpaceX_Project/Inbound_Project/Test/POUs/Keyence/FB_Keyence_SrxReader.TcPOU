@@ -1,0 +1,280 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Keyence_SrxReader" Id="{9f111929-116c-46a7-a41d-e4673d60784b}" SpecialFunc="None">
+    <Declaration><![CDATA[// Communication layer of one Keyence SR-X code reader on PROFINET (GSDML SR-X1H3H; modules as in
+// IO_BarcodeReaders: inputs slots 1-9 with Read Data 128 Byte, outputs slots 13-17).
+// Source: manual SR-X UM N80BR ch. 17, p. 141-145 (memory map, error list, example 1).
+//
+// Runs one read when its owner asks for it and decodes the reader status. It does NOT decide
+// when to read: the owner does (screen BarcodeTest, later the station logic).
+// Called by its owner with Control.BarcodeReader[n].stProcessInput; the owner copies
+// q_stProcessOutput and q_stStatus back into Control.BarcodeReader[n].
+//
+// Behavior (example 1 of the manual: level trigger, data handshake disabled):
+//  - Rising edge of i_bReadStart in Idle: Read Request = 1 (slot 14 bit 0).
+//  - The reader reads. With a code it writes Result Data (slot 9) and sets Read Complete
+//    (slot 3 bit 0) with Read Result Code 0 (slot 8).
+//  - Read Complete: Read Request = 0, the result is copied (code text without the CR
+//    terminator), Read Complete Clear = 1 (slot 15 bit 0) until Read Complete drops.
+//  - i_bReadStop or the read timeout set Read Request = 0 while reading: the reader then ends
+//    the read with 'ERROR' in Result Data, Read Result Code 201 and Read Complete (failed read).
+//  - No answer to the handshake within HANDSHAKE_TIMEOUT: state Fault, left only with a rising
+//    edge of i_bErrorClear (Error Clear pulse to the reader, slot 13 bit 7).
+//  - Required reader settings (AutoID Network Navigator): PLC protocol PROFINET, trigger by the
+//    PLC (level trigger), data handshake disabled. With data handshake enabled the reader writes
+//    the result only after Result Data Latch, which this block does not use.
+//  - The reader status is evaluated from the inputs of this cycle; the requests reach the reader
+//    with the outputs of this cycle.
+//
+// Safety-related behavior:
+//  - The code reader has no safety function.
+//  - No communication (PnIoBoxState <> 0, or neither READY nor BUSY, e.g. inputs not linked):
+//    Read Request and Read Complete Clear are removed and a running read ends as failed.
+//    No automatic new read.
+FUNCTION_BLOCK FB_Keyence_SrxReader
+VAR_INPUT
+    i_stProcessInput : ST_Keyence_SrxProcessInput; // Raw inputs (Control.BarcodeReader[n].stProcessInput)
+
+    i_bReadStart : BOOL;                // Rising edge: start one read (accepted in Idle with communication OK)
+    i_bReadStop : BOOL;                 // TRUE: stop the running read; it ends as a failed read
+    i_bErrorClear : BOOL;               // Rising edge: Error Clear pulse to the reader, leaves the state Fault
+
+    i_tReadTimeout : TIME := T#5S;      // Max time of one read, then the read is stopped
+    i_uiBankNumber : UINT;              // Slot 16: 1..16 = read with this bank, 0 = alternate reading over the banks
+END_VAR
+VAR_OUTPUT
+    q_stProcessOutput : ST_Keyence_SrxProcessOutput; // Raw outputs (to Control.BarcodeReader[n].stProcessOutput)
+    q_stStatus : ST_Keyence_SrxStatus;               // Decoded status and last result
+
+    q_bReadDone : BOOL;                 // TRUE for one cycle when a read ended (OK or failed)
+END_VAR
+VAR
+    // Read sequence
+    eState : E_Keyence_SrxReadState := E_Keyence_SrxReadState.Idle;
+    eStateLast : E_Keyence_SrxReadState := E_Keyence_SrxReadState.Idle;
+    tStateTimeout : TIME;               // Timeout of the current state
+    bCommunicationLost : BOOL;          // PnIoBoxState <> 0
+    bReadComplete : BOOL;               // Slot 3 bit 0 Read Complete, decoded
+
+    // Events of this cycle, set by the state machine
+    bReadStarted : BOOL;                // Idle -> Reading
+    bTakeResult : BOOL;                 // Read Complete received: copy the result
+    bReadAborted : BOOL;                // Read ended without a result (no communication, no answer)
+
+    // Outputs from state
+    bReadRequest : BOOL;                // Slot 14 bit 0 Read Request
+    bReadCompleteClear : BOOL;          // Slot 15 bit 0 Read Complete Clear
+
+    iCodeLength : INT;                  // Bytes of the code in Result Data, without the terminator
+
+    rtrigReadStart : R_TRIG;
+    rtrigErrorClear : R_TRIG;
+
+    tonStateTime : TON;                 // Time in the current state, restarts on every state change
+    tonReadTime : TON;                  // Duration of the running read (Reading + Stopping)
+    tpErrorClear : TP;                  // Error Clear bit high time
+END_VAR
+VAR CONSTANT
+    PNIO_BOX_STATE_OK : WORD := 0;          // PnIoBoxState: no error (Beckhoff EL6633, box states)
+    READ_RESULT_OK : UINT := 0;             // Read Result Code: success (manual p. 144)
+    HANDSHAKE_TIMEOUT : TIME := T#2S;       // Max wait for Read Complete after a stop and for its drop after the clear
+    ERROR_CLEAR_PULSE : TIME := T#500MS;    // Error Clear high time (the reader acts on 0 -> 1)
+    READ_TIME_MAX : TIME := T#1M;           // Measuring range of tonReadTime
+    RESULT_DATA_SIZE_MAX : INT := 128;      // Bytes of the module Read Data 128 Byte
+    CHAR_CR : BYTE := 16#0D;                // Default terminator of the reader
+    CHAR_LF : BYTE := 16#0A;                // Line feed, removed like CR at the end of the code
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[{region "Edge detection"}
+rtrigReadStart(CLK := i_bReadStart);
+rtrigErrorClear(CLK := i_bErrorClear);
+{endregion}
+
+{region "Decode the reader status (manual p. 141-142)"}
+q_stStatus.wPnIoBoxState := i_stProcessInput.wPnIoBoxState;
+// PnIoBoxState 0 alone is not enough: an unlinked input variable is also 0. A reader in data
+// exchange always reports READY (slot 2 bit 6) or BUSY (slot 2 bit 0) (manual p. 142).
+q_stStatus.bCommunicationOk := (i_stProcessInput.wPnIoBoxState = PNIO_BOX_STATE_OK)
+                               AND (i_stProcessInput.byBusyStatus.6 OR i_stProcessInput.byBusyStatus.0);
+bCommunicationLost := NOT q_stStatus.bCommunicationOk;
+
+q_stStatus.bReady := q_stStatus.bCommunicationOk AND i_stProcessInput.byBusyStatus.6;               // READY
+q_stStatus.bBusy := q_stStatus.bCommunicationOk AND i_stProcessInput.byBusyStatus.0;                // BUSY
+q_stStatus.bTriggerBusy := q_stStatus.bCommunicationOk AND i_stProcessInput.byBusyStatus.1;         // TRG BUSY
+q_stStatus.bBufferOverflow := q_stStatus.bCommunicationOk AND i_stProcessInput.byHandshakeStatus.6; // Buffer Overflow Error
+q_stStatus.bGeneralError := q_stStatus.bCommunicationOk AND i_stProcessInput.byHandshakeStatus.7;   // General Error
+q_stStatus.uiGeneralErrorCode := i_stProcessInput.uiGeneralErrorCode;
+
+bReadComplete := q_stStatus.bCommunicationOk AND i_stProcessInput.byCompletionStatus.0;             // Read Complete
+{endregion}
+
+{region "Error Clear (slot 13 bit 7)"}
+// The reader clears General Error, Buffer Overflow, its counters and its send buffer on 0 -> 1
+// (manual p. 143). The flags of this block are cleared with the same edge.
+tpErrorClear(IN := rtrigErrorClear.Q AND q_stStatus.bCommunicationOk, PT := ERROR_CLEAR_PULSE);
+IF rtrigErrorClear.Q THEN
+    q_stStatus.bTimeout := FALSE;
+    q_stStatus.bHandshakeError := FALSE;
+END_IF
+{endregion}
+
+{region "Read sequence (manual p. 143, example 1: level trigger, data handshake disabled)"}
+// State timer restarts on every state change. Reading uses the read timeout, the handshake
+// states use HANDSHAKE_TIMEOUT.
+IF eState = E_Keyence_SrxReadState.Reading THEN
+    tStateTimeout := i_tReadTimeout;
+ELSE
+    tStateTimeout := HANDSHAKE_TIMEOUT;
+END_IF
+tonStateTime(IN := (eState = eStateLast), PT := tStateTimeout);
+tonReadTime(
+    IN := (eState = E_Keyence_SrxReadState.Reading)
+          OR (eState = E_Keyence_SrxReadState.Stopping),
+    PT := READ_TIME_MAX);
+eStateLast := eState;
+
+bReadStarted := FALSE;
+bTakeResult := FALSE;
+bReadAborted := FALSE;
+
+CASE eState OF
+    E_Keyence_SrxReadState.Idle:
+        IF bReadComplete THEN
+            // Read Complete left from an earlier read (PLC restart, lost communication): clear it.
+            eState := E_Keyence_SrxReadState.ClearComplete;
+        ELSIF rtrigReadStart.Q AND q_stStatus.bCommunicationOk AND NOT i_bReadStop THEN
+            bReadStarted := TRUE;
+            eState := E_Keyence_SrxReadState.Reading;
+        END_IF
+
+    E_Keyence_SrxReadState.Reading:
+        IF bCommunicationLost THEN
+            bReadAborted := TRUE;
+            eState := E_Keyence_SrxReadState.Idle;
+        ELSIF bReadComplete THEN
+            bTakeResult := TRUE;
+            eState := E_Keyence_SrxReadState.ClearComplete;
+        ELSIF i_bReadStop OR tonStateTime.Q THEN
+            // Read Request = 0 stops the read: the reader answers with 'ERROR' / 201 and Read Complete.
+            q_stStatus.bTimeout := tonStateTime.Q AND NOT i_bReadStop;
+            eState := E_Keyence_SrxReadState.Stopping;
+        END_IF
+
+    E_Keyence_SrxReadState.Stopping:
+        IF bCommunicationLost THEN
+            bReadAborted := TRUE;
+            eState := E_Keyence_SrxReadState.Idle;
+        ELSIF bReadComplete THEN
+            bTakeResult := TRUE;
+            eState := E_Keyence_SrxReadState.ClearComplete;
+        ELSIF tonStateTime.Q THEN
+            // The reader did not end the read.
+            bReadAborted := TRUE;
+            q_stStatus.bHandshakeError := TRUE;
+            eState := E_Keyence_SrxReadState.Fault;
+        END_IF
+
+    E_Keyence_SrxReadState.ClearComplete:
+        IF bCommunicationLost OR NOT bReadComplete THEN
+            eState := E_Keyence_SrxReadState.Idle;
+        ELSIF tonStateTime.Q THEN
+            // Read Complete did not drop after Read Complete Clear.
+            q_stStatus.bHandshakeError := TRUE;
+            eState := E_Keyence_SrxReadState.Fault;
+        END_IF
+
+    E_Keyence_SrxReadState.Fault:
+        IF rtrigErrorClear.Q AND q_stStatus.bCommunicationOk THEN
+            eState := E_Keyence_SrxReadState.Idle;
+        END_IF
+
+ELSE
+    eState := E_Keyence_SrxReadState.Fault;
+END_CASE
+{endregion}
+
+{region "Outputs from state"}
+bReadRequest := (eState = E_Keyence_SrxReadState.Reading);
+bReadCompleteClear := (eState = E_Keyence_SrxReadState.ClearComplete);
+
+q_stStatus.eState := eState;
+q_stStatus.bReadActive := (eState = E_Keyence_SrxReadState.Reading)
+                          OR (eState = E_Keyence_SrxReadState.Stopping);
+q_stStatus.bError := (eState = E_Keyence_SrxReadState.Fault)
+                     OR q_stStatus.bGeneralError
+                     OR q_stStatus.bBufferOverflow;
+{endregion}
+
+{region "Last result (manual p. 143-144: Read Result Code, Result Data)"}
+IF bReadStarted THEN
+    q_stStatus.bReadOk := FALSE;
+    q_stStatus.bReadFailed := FALSE;
+    q_stStatus.bTimeout := FALSE;
+    q_stStatus.uiReadResultCode := 0;
+    q_stStatus.uiMatchingLevel := 0;
+    q_stStatus.tReadTime := T#0S;
+    MEMSET(destAddr := ADR(q_stStatus.sCode), fillByte := 0, n := SIZEOF(q_stStatus.sCode));
+END_IF
+
+IF bReadAborted THEN
+    q_stStatus.bReadOk := FALSE;
+    q_stStatus.bReadFailed := TRUE;
+    q_stStatus.udiReadCount := q_stStatus.udiReadCount + 1;
+END_IF
+
+IF bTakeResult THEN
+    q_stStatus.tReadTime := tonReadTime.ET;
+    q_stStatus.uiReadResultCode := i_stProcessInput.uiReadResultCode;
+    q_stStatus.uiMatchingLevel := i_stProcessInput.uiMatchingLevel;
+    q_stStatus.bReadOk := (i_stProcessInput.uiReadResultCode = READ_RESULT_OK)
+                          AND NOT i_stProcessInput.byErrorStatus.0;                             // Read Failure
+    q_stStatus.bReadFailed := NOT q_stStatus.bReadOk;
+
+    // Code text: Result Data up to Result Data Size, without the CR / LF terminator.
+    MEMSET(destAddr := ADR(q_stStatus.sCode), fillByte := 0, n := SIZEOF(q_stStatus.sCode));
+    IF q_stStatus.bReadOk THEN
+        IF i_stProcessInput.uiResultDataSize > INT_TO_UINT(RESULT_DATA_SIZE_MAX) THEN
+            iCodeLength := RESULT_DATA_SIZE_MAX;
+        ELSE
+            iCodeLength := UINT_TO_INT(i_stProcessInput.uiResultDataSize);
+        END_IF
+        WHILE iCodeLength > 0 DO
+            IF (i_stProcessInput.abyResultData[iCodeLength - 1] = CHAR_CR)
+               OR (i_stProcessInput.abyResultData[iCodeLength - 1] = CHAR_LF)
+            THEN
+                iCodeLength := iCodeLength - 1;
+            ELSE
+                EXIT;
+            END_IF
+        END_WHILE
+        // sCode is STRING(128): 129 bytes, so the terminating 0 stays after 128 copied bytes.
+        IF iCodeLength > 0 THEN
+            MEMCPY(destAddr := ADR(q_stStatus.sCode),
+                   srcAddr := ADR(i_stProcessInput.abyResultData),
+                   n := INT_TO_UDINT(iCodeLength));
+        END_IF
+    END_IF
+
+    q_stStatus.udiReadCount := q_stStatus.udiReadCount + 1;
+    IF q_stStatus.bReadOk THEN
+        q_stStatus.udiReadOkCount := q_stStatus.udiReadOkCount + 1;
+    END_IF
+END_IF
+{endregion}
+
+{region "Build process outputs (slots 13-16, rebuilt from 0 every cycle)"}
+q_stProcessOutput.byOperationRequest := 0;
+q_stProcessOutput.byOperationRequest.0 := bReadRequest;            // Read Request
+q_stProcessOutput.byCompletionClear := 0;
+q_stProcessOutput.byCompletionClear.0 := bReadCompleteClear;       // Read Complete Clear
+q_stProcessOutput.byLatchErrorClear := 0;
+q_stProcessOutput.byLatchErrorClear.7 := tpErrorClear.Q;           // Error Clear (.1 Result Data Latch not used)
+q_stProcessOutput.uiBankNumber := i_uiBankNumber;
+
+q_bReadDone := bTakeResult OR bReadAborted;
+{endregion}
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

@@ -299,10 +299,57 @@ VAR_GLOBAL
     _44SD1_M5_OUTPUT_BYTE_1 AT %Q* : USINT; // LOCK > Module 5 > Outputs > Output Byte 1 | .0 O_H1 E-stop lamp, .1 O_H2 button 1, .2 O_H3 button 2, .3-.5 flashing
     _44SD1_WcState AT %I* : BOOL; // LOCK > WcState > WcState (TRUE = data invalid)
     _44SD1_EcState AT %I* : UINT; // LOCK > InfoData > State (8 = OP)
-	
-	//TURCK
-	Animation1_1 AT %Q* : BYTE;
-	Color1_1 AT %Q* : BYTE;
+
+    // ---------------------------------------------------------------- PROFINET remote I/O (EL6633)
+    // 40RIO1 = Turck TBEN-S2-4IOL, box "turck" - sheet 40.0.
+    //   IO-Link C0 = port 1 = slot 2 "Light 1" -> 40BL1; C1 = port 2 = slot 3 "Light 2" -> 40BL2.
+    //   C2, C3 and the DXP channels (pin 2) are not used in drawing rev D.
+    //   P2 -> 40BCS1 code reader (IO_BarcodeReaders); X2 power out -> 40BCS1 24 V (40PC2).
+    //   Read only by FC Inputs / written only by FC Outputs (regions not created yet).
+    _40RIO1_PnIoBoxState AT %I* : WORD;      // turck > PnIoBoxState (0 = no error)
+    _40RIO1_PnIoBoxDiag AT %I* : WORD;       // turck > PnIoBoxDiag
+    _40RIO1_BASIC_DXP_INPUTS AT %I* : BYTE;  // turck > Basic > Inputs > IOL - DXP | reserved: .0/.2/.4/.6 DI C0..C3 (pin 4), .1/.3/.5/.7 DXP C0..C3 (pin 2)
+    _40RIO1_BASIC_IOL_VALID AT %I* : BYTE;   // turck > Basic > Inputs > IOL | reserved: .0/.2/.4/.6 input values valid C0..C3
+    _40RIO1_BASIC_DXP_OUTPUTS AT %Q* : BYTE; // turck > Basic > Outputs > IOL - DXP | reserved, not written: .1/.3/.5/.7 DXP outputs C0..C3 (pin 2)
+
+    // 40BL1 / 40BL2 = Banner WLS15P light bars (IO-Link), module "WLS15P (Run Mode)".
+    //   32 output bytes per bar; the reserved bytes are not declared (they stay 0).
+    //   Values from the Turck GSDML (2025-10-06, Banner WLS15P texts):
+    //     Animation: 0 Off, 1 Steady, 2 Flash, 3 Two Color Flash, 4 Two Color Shift, 5 Ends Steady,
+    //       6 Ends Flash, 7 Scroll, 8 Center Scroll, 9 Bounce, 10 Center Bounce, 11 Intensity Sweep,
+    //       12 Two Color Sweep, 13 Spectrum, 14 Single End Steady, 15 Single End Flash
+    //     Color 1 / Color 2: 0 Green, 1 Red, 2 Orange, 3 Amber, 4 Yellow, 5 Lime Green, 6 Spring Green,
+    //       7 Cyan, 8 Sky Blue, 9 Blue, 10 Violet, 11 Magenta, 12 Rose, 13 Daylight White (5000K),
+    //       14 Custom 1, 15 Custom 2, 16 Incandescent White (2700K), 17 Warm White (3000K),
+    //       18 Fluorescent White (4100K), 19 Neutral White (5700K), 20 Cool White (6500K)
+    //     Intensity: 0 High, 1 Low, 2 Medium, 3 Off, 4 Custom
+    //     Speed: 0 Medium, 1 Fast, 2 Slow, 3 Custom Flash Rate
+    //     Pulse Pattern: 0 Normal, 1 Strobe, 2 Three Pulse, 3 SOS, 4 Random
+    //   Replaces Animation1_1 / Color1_1 (re-link Light 1 Animation and Color_1 to the new names).
+
+    // 40BL1 - IO-Link C0, slot 2 "Light 1".
+    _40BL1_ANIMATION AT %Q* : USINT;             // turck > Light 1 (WLS15P (Run Mode)) > Outputs > Animation | see Animation table
+    _40BL1_COLOR_1 AT %Q* : USINT;               // turck > Light 1 (WLS15P (Run Mode)) > Outputs > Color_1 | see Color table
+    _40BL1_COLOR_1_INTENSITY AT %Q* : USINT;     // turck > Light 1 (WLS15P (Run Mode)) > Outputs > Color 1 Intensity | see Intensity table
+    _40BL1_SPEED AT %Q* : USINT;                 // turck > Light 1 (WLS15P (Run Mode)) > Outputs > Speed | see Speed table
+    _40BL1_PULSE_PATTERN AT %Q* : USINT;         // turck > Light 1 (WLS15P (Run Mode)) > Outputs > Pulse Pattern | see Pulse Pattern table
+    _40BL1_COLOR_2 AT %Q* : USINT;               // turck > Light 1 (WLS15P (Run Mode)) > Outputs > Color 2 | two-color animations, see Color table
+    _40BL1_COLOR_2_INTENSITY AT %Q* : USINT;     // turck > Light 1 (WLS15P (Run Mode)) > Outputs > Color 2 Intensity | see Intensity table
+    _40BL1_SCROLL_BOUNCE_STYLE AT %Q* : USINT;   // turck > Light 1 (WLS15P (Run Mode)) > Outputs > Scroll/Bounce Style | 0 Solid, 1 Tail, 2 Ripple
+    _40BL1_PERCENT_WIDTH_COLOR_1 AT %Q* : USINT; // turck > Light 1 (WLS15P (Run Mode)) > Outputs > Percent Width of Color 1 | 1..100 % (0 is outside the GSDML range)
+    _40BL1_DIRECTION AT %Q* : USINT;             // turck > Light 1 (WLS15P (Run Mode)) > Outputs > Direction | 0 Up, 1 Down
+
+    // 40BL2 - IO-Link C1, slot 3 "Light 2".
+    _40BL2_ANIMATION AT %Q* : USINT;             // turck > Light 2 (WLS15P (Run Mode)) > Outputs > Animation | see Animation table
+    _40BL2_COLOR_1 AT %Q* : USINT;               // turck > Light 2 (WLS15P (Run Mode)) > Outputs > Color_1 | see Color table
+    _40BL2_COLOR_1_INTENSITY AT %Q* : USINT;     // turck > Light 2 (WLS15P (Run Mode)) > Outputs > Color 1 Intensity | see Intensity table
+    _40BL2_SPEED AT %Q* : USINT;                 // turck > Light 2 (WLS15P (Run Mode)) > Outputs > Speed | see Speed table
+    _40BL2_PULSE_PATTERN AT %Q* : USINT;         // turck > Light 2 (WLS15P (Run Mode)) > Outputs > Pulse Pattern | see Pulse Pattern table
+    _40BL2_COLOR_2 AT %Q* : USINT;               // turck > Light 2 (WLS15P (Run Mode)) > Outputs > Color 2 | two-color animations, see Color table
+    _40BL2_COLOR_2_INTENSITY AT %Q* : USINT;     // turck > Light 2 (WLS15P (Run Mode)) > Outputs > Color 2 Intensity | see Intensity table
+    _40BL2_SCROLL_BOUNCE_STYLE AT %Q* : USINT;   // turck > Light 2 (WLS15P (Run Mode)) > Outputs > Scroll/Bounce Style | 0 Solid, 1 Tail, 2 Ripple
+    _40BL2_PERCENT_WIDTH_COLOR_1 AT %Q* : USINT; // turck > Light 2 (WLS15P (Run Mode)) > Outputs > Percent Width of Color 1 | 1..100 % (0 is outside the GSDML range)
+    _40BL2_DIRECTION AT %Q* : USINT;             // turck > Light 2 (WLS15P (Run Mode)) > Outputs > Direction | 0 Up, 1 Down
 END_VAR]]></Declaration>
   </GVL>
 </TcPlcObject>

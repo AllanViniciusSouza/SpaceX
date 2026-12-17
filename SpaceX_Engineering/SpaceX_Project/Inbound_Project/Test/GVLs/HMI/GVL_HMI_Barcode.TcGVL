@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <GVL Name="GVL_HMI_Barcode" Id="{6e1cbd9c-14dd-48c8-9a86-169282a8ace4}">
+    <Declaration><![CDATA[// TEST ONLY - HMI interface of the screen BarcodeTest: test of the Keyence SR-X300 code readers
+// BCR1..BCR3 (boxes barcode-reader1..3). The visualization uses only these variables; it must
+// not access IO GVLs or FB instances directly.
+{attribute 'qualified_only'}
+VAR_GLOBAL
+    astReaderCommand : ARRAY[1..GVL_Barcode_Const.READER_COUNT] OF ST_HMI_BarcodeReaderCommand; // HMI -> PLC, read by FB_Barcode_ReaderTest (MAIN)
+    astReaderStatus : ARRAY[1..GVL_Barcode_Const.READER_COUNT] OF ST_HMI_BarcodeReaderStatus;   // PLC -> HMI, written by FB_Barcode_ReaderTest (MAIN)
+END_VAR
+]]></Declaration>
+  </GVL>
+</TcPlcObject>

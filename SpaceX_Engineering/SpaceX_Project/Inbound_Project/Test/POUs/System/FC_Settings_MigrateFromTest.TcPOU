@@ -1,0 +1,85 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FC_Settings_MigrateFromTest" Id="{584af173-5b8d-4aad-b426-1f5fc9d76c17}" SpecialFunc="None">
+    <Declaration><![CDATA[// One-time copy of the bench test values into the production settings (2026-12-17).
+// Settings became PERSISTENT and the single source of the device settings (pop-up SETTINGS of
+// the screens CNV and VTD). Before, the production FBs copied every cycle (TEST ONLY) from
+// GVL_HMI_CNV.stPairSettings and GVL_HMI_VTD.stManualSettings / stManualCommand; this function
+// keeps those values once, so the bench does not start with empty settings.
+//  - Only fields that are still 0 (= not configured) are filled.
+//  - Runs while Settings.bMigratedFromTestSettings = FALSE, then sets it (PERSISTENT).
+// Called by MAIN every cycle, before the device logic; returns TRUE in the cycle it copies.
+FUNCTION FC_Settings_MigrateFromTest : BOOL
+VAR
+    i : INT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[FC_Settings_MigrateFromTest := FALSE;
+IF Settings.bMigratedFromTestSettings THEN
+    RETURN;
+END_IF
+
+{region "Extractor (pair device 0)"}
+// rSewSpeedPerUnit = 1.0: the speeds stay in MOVISUITE user units, as in the former test copy.
+IF Settings.ECnv.rSewSpeedPerUnit = 0.0 THEN
+    Settings.ECnv.rSewSpeedPerUnit := 1.0;
+END_IF
+IF Settings.ECnv.uiSewAcceleration = 0 THEN
+    Settings.ECnv.uiSewAcceleration := GVL_HMI_CNV.stPairSettings.astDevice[0].uiAcceleration;
+END_IF
+IF Settings.ECnv.uiSewDeceleration = 0 THEN
+    Settings.ECnv.uiSewDeceleration := GVL_HMI_CNV.stPairSettings.astDevice[0].uiDeceleration;
+END_IF
+IF Settings.ECnv.Manual_Speed = 0 THEN
+    Settings.ECnv.Manual_Speed := INT_TO_UINT(MAX(0, GVL_HMI_CNV.stPairSettings.astDevice[0].iManualSpeed));
+END_IF
+IF Settings.ECnv.Full_Speed = 0 THEN
+    Settings.ECnv.Full_Speed := INT_TO_UINT(MAX(0, GVL_HMI_CNV.stPairSettings.astDevice[0].iTransferSpeed));
+END_IF
+IF Settings.ECnv.Transfer_Time = 0 THEN
+    Settings.ECnv.Transfer_Time := DWORD_TO_UINT(TIME_TO_DWORD(GVL_HMI_CNV.stPairSettings.tTransferTimeout) / 1000);
+END_IF
+{endregion}
+
+{region "Buffer conveyors L1..L6 (pair devices 1..6)"}
+FOR i := 1 TO 6 DO
+    IF Settings.LCnv[i].rSewSpeedPerUnit = 0.0 THEN
+        Settings.LCnv[i].rSewSpeedPerUnit := 1.0;
+    END_IF
+    IF Settings.LCnv[i].uiSewAcceleration = 0 THEN
+        Settings.LCnv[i].uiSewAcceleration := GVL_HMI_CNV.stPairSettings.astDevice[i].uiAcceleration;
+    END_IF
+    IF Settings.LCnv[i].uiSewDeceleration = 0 THEN
+        Settings.LCnv[i].uiSewDeceleration := GVL_HMI_CNV.stPairSettings.astDevice[i].uiDeceleration;
+    END_IF
+    IF Settings.LCnv[i].Manual_Speed = 0 THEN
+        Settings.LCnv[i].Manual_Speed := INT_TO_UINT(MAX(0, GVL_HMI_CNV.stPairSettings.astDevice[i].iManualSpeed));
+    END_IF
+    IF Settings.LCnv[i].Full_Speed = 0 THEN
+        Settings.LCnv[i].Full_Speed := INT_TO_UINT(MAX(0, GVL_HMI_CNV.stPairSettings.astDevice[i].iTransferSpeed));
+    END_IF
+    IF Settings.LCnv[i].Transfer_Time = 0 THEN
+        Settings.LCnv[i].Transfer_Time := DWORD_TO_UINT(TIME_TO_DWORD(GVL_HMI_CNV.stPairSettings.tTransferTimeout) / 1000);
+    END_IF
+END_FOR
+{endregion}
+
+{region "VTD"}
+IF Settings.VTD.SEW_Speed_At_100pct = 0 THEN
+    Settings.VTD.SEW_Speed_At_100pct := GVL_HMI_VTD.stManualSettings.iMaxSpeed;
+END_IF
+IF Settings.VTD.SEW_Ramp_At_100pct = 0 THEN
+    Settings.VTD.SEW_Ramp_At_100pct := GVL_HMI_VTD.stManualSettings.uiAcceleration;
+END_IF
+IF Settings.VTD.Manual_Speed = 0 THEN
+    Settings.VTD.Manual_Speed := INT_TO_UINT(LIMIT(0, GVL_HMI_VTD.stManualCommand.iSpeedPercent, 100));
+END_IF
+{endregion}
+
+Settings.bMigratedFromTestSettings := TRUE;
+FC_Settings_MigrateFromTest := TRUE;
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

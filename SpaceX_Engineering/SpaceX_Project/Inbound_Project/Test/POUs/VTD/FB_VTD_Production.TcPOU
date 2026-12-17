@@ -1,0 +1,96 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_VTD_Production" Id="{d28406d4-a2b0-4a4d-b899-bc707517a803}" SpecialFunc="None">
+    <Declaration><![CDATA[// Production VTD_FB with the HMI commands of the screen VTD.
+// The VTD is controlled ONLY from the screen VTD (user decision 2026-12-17): the test screens
+// VTD Manual Test and Process Data no longer write the process outputs (see MAIN).
+// VTD_FB scope today: modes, manual (hold-to-run up/down), error state; see VTD_FB.
+//
+// HMI (GVL_HMI_VTD.stCommand):
+//  - M / S / A -> Instruction.Mode_Change 1 / 2 / 3;
+//  - ENABLE (tap = toggle) -> Instruction.Enable: the permission of VTD_FB, NOT the drive enable;
+//  - JOG UP / JOG DOWN (hold-to-run) -> Instruction.Manual_Up / Manual_Down;
+//  - STOP / RESET -> Instruction.Stop / Reset while pressed.
+// The drive enable (PO 1.0/1.1, releases the brake) is set by VTD_FB only together with a
+// motion command (region "VFD" of VTD_FB).
+//
+// Safety_OK of VTD_FB = drive status PI 1.1 "STO inactive" (STO of the MOVIPRO through FSoE /
+// CSA31A; the standard PLC has no other safety status). FALSE latches error 1.0 until RESET.
+//
+// Settings: Settings.VTD (PERSISTENT), edited in the pop-up SETTINGS of the screen VTD.
+//
+// Not a safety function. STO, overtravel and the safety stops act in the drive / TwinSAFE.
+FUNCTION_BLOCK FB_VTD_Production
+VAR_IN_OUT
+    io_stCommand : ST_HMI_VtdCommand;         // GVL_HMI_VTD.stCommand
+END_VAR
+VAR
+    fbVTD : VTD_FB;
+    bLeBypassHmi : BOOL;                      // VTD_FB LE_Bypass_HMI (LE checks not active yet), always FALSE
+    rtEnable : R_TRIG;
+    rtModeManual : R_TRIG;
+    rtModeSemi : R_TRIG;
+    rtModeAuto : R_TRIG;
+    bSafetyOk : BOOL;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[{region "HMI edges, safety status"}
+rtEnable(CLK := io_stCommand.bEnableToggle);
+rtModeManual(CLK := io_stCommand.bModeManual);
+rtModeSemi(CLK := io_stCommand.bModeSemi);
+rtModeAuto(CLK := io_stCommand.bModeAuto);
+
+// PI 1.1 "STO inactive" from the raw status word (Inputs). Same-size conversion keeps the bits.
+bSafetyOk := UINT_TO_WORD(Control.VTD.Motor.stProcessInput.aWord[1]).1;
+{endregion}
+
+{region "HMI commands -> Control.VTD.Instruction"}
+Control.VTD.Instruction.Manual_Up := io_stCommand.bJogUp AND NOT io_stCommand.bJogDown;
+Control.VTD.Instruction.Manual_Down := io_stCommand.bJogDown AND NOT io_stCommand.bJogUp;
+Control.VTD.Instruction.Reset := io_stCommand.bReset;
+Control.VTD.Instruction.Stop := io_stCommand.bStop;
+IF rtModeManual.Q THEN Control.VTD.Instruction.Mode_Change := 1; END_IF
+IF rtModeSemi.Q THEN Control.VTD.Instruction.Mode_Change := 2; END_IF
+IF rtModeAuto.Q THEN Control.VTD.Instruction.Mode_Change := 3; END_IF
+IF rtEnable.Q THEN Control.VTD.Instruction.Enable := NOT Control.VTD.Instruction.Enable; END_IF
+{endregion}
+
+{region "Production VTD_FB - the only writer of Control.VTD.Motor.aProcessOutput"}
+fbVTD(System_no := 1,
+      Safety_OK := bSafetyOk,
+      Cnv_Sensors := Control.ECnv.Inputs,
+      VTD_Settings := Settings.VTD,
+      Bypass_DP := FALSE,
+      VTD_Control := Control.VTD,
+      LE_Bypass_HMI := bLeBypassHmi);
+{endregion}
+
+{region "HMI status (GVL_HMI_VTD.stStatus)"}
+GVL_HMI_VTD.stStatus.bJogUp := io_stCommand.bJogUp;
+GVL_HMI_VTD.stStatus.bJogDown := io_stCommand.bJogDown;
+GVL_HMI_VTD.stStatus.bEnabled := Control.VTD.Enabled;
+GVL_HMI_VTD.stStatus.bError := Control.VTD.Error;
+GVL_HMI_VTD.stStatus.bStopped := Control.VTD.Stopped;
+GVL_HMI_VTD.stStatus.bRunning := Control.VTD.Running;
+GVL_HMI_VTD.stStatus.bDocked := Control.VTD.Docked;
+GVL_HMI_VTD.stStatus.bSafetyOk := bSafetyOk;
+GVL_HMI_VTD.stStatus.bModeManual := Control.VTD.Mode = 1;
+GVL_HMI_VTD.stStatus.bModeSemi := Control.VTD.Mode = 2;
+GVL_HMI_VTD.stStatus.bModeAuto := Control.VTD.Mode = 3;
+GVL_HMI_VTD.stStatus.uiStateMachine := Control.VTD.SM_State;
+GVL_HMI_VTD.stStatus.bMotorReady := Control.VTD.Motor.stStatus.bReady
+                                     AND Control.VTD.Motor.stStatus.bStoInactive
+                                     AND NOT Control.VTD.Motor.stStatus.bError;
+IF Control.VTD.Motor_UP AND NOT Control.VTD.Motor_Down THEN
+    GVL_HMI_VTD.stStatus.iSetpoint_pct := UINT_TO_INT(Control.VTD.Motor_Speed);
+ELSIF Control.VTD.Motor_Down AND NOT Control.VTD.Motor_UP THEN
+    GVL_HMI_VTD.stStatus.iSetpoint_pct := -UINT_TO_INT(Control.VTD.Motor_Speed);
+ELSE
+    GVL_HMI_VTD.stStatus.iSetpoint_pct := 0;
+END_IF
+{endregion}
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

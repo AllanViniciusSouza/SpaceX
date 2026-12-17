@@ -1,0 +1,87 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_VTD_SettingsHmi" Id="{6f67e100-af06-40de-9bda-dd00ae7bfd34}" SpecialFunc="None">
+    <Declaration><![CDATA[// Pop-up SETTINGS of the screen VTD: shows and edits all fields of Settings.VTD (PERSISTENT).
+//  - OPEN (button SETTINGS of the screen) and RELOAD copy Settings.VTD -> edit copy
+//    (GVL_HMI_VTD.stSettingsEdit).
+//  - SAVE validates the edit copy and writes it to Settings.VTD. Refused while the VTD motor
+//    turns or VTD_FB commands a motion.
+//  - Values take effect at once in VTD_FB.
+// Validation (limits of the PLC code, not of the machine):
+//  - speeds in % (Manual, Teach, Creep, Slow, Slow calib., Loaded, Shuttle, Pallet, Empty, Dock)
+//    <= 120 %, because VTD_FB limits Motor_Speed to 120 %;
+//  - SEW_Speed_At_100pct 0..27305, so 120 % still fits in PO 2 (INT, user units);
+//  - Lowest_Level <= Highest_Level <= 8 (Teach_Values.Levels_LE[1..8]).
+// Called by MAIN once per cycle.
+FUNCTION_BLOCK FB_VTD_SettingsHmi
+VAR_IN_OUT
+    io_stCommand : ST_HMI_SettingsCommand;    // GVL_HMI_VTD.stSettingsCommand
+    io_stEdit : ST_HMI_VtdSettingsEdit;       // GVL_HMI_VTD.stSettingsEdit
+END_VAR
+VAR
+    rtOpen : R_TRIG;
+    rtSave : R_TRIG;
+    rtReload : R_TRIG;
+    bMoving : BOOL;
+    uiMaxSpeedPct : UINT;
+    sError : STRING(120);
+END_VAR
+VAR CONSTANT
+    MAX_SPEED_PCT : UINT := 120;              // VTD_FB: MIN(Motor_Speed, 120)
+    MAX_SEW_SPEED_100PCT : INT := 27305;      // 27305 * 1.2 = 32766 <= INT
+    MAX_LEVEL : UINT := 8;                    // Teach_Values.Levels_LE[1..8]
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[rtOpen(CLK := io_stCommand.bOpen);
+rtSave(CLK := io_stCommand.bSave);
+rtReload(CLK := io_stCommand.bReload);
+
+{region "Load: Settings.VTD -> edit copy (OPEN, RELOAD)"}
+IF rtOpen.Q OR rtReload.Q THEN
+    io_stEdit.stSettings := Settings.VTD;
+    io_stEdit.sMessage := 'Settings loaded - change the values and press SAVE';
+    io_stEdit.bMessageAlarm := FALSE;
+END_IF
+{endregion}
+
+{region "Save: validate, then edit copy -> Settings.VTD"}
+IF rtSave.Q THEN
+    // Motion: raw PI 1.4 "motor turning" or a motion command of VTD_FB
+    bMoving := UINT_TO_WORD(Control.VTD.Motor.stProcessInput.aWord[1]).4
+               OR Control.VTD.Motor_UP OR Control.VTD.Motor_Down;
+
+    uiMaxSpeedPct := MAX(MAX(MAX(io_stEdit.stSettings.Manual_Speed, io_stEdit.stSettings.Teach_Speed),
+                             MAX(io_stEdit.stSettings.Creep_Speed, io_stEdit.stSettings.Slow_Speed)),
+                         MAX(MAX(io_stEdit.stSettings.Slow_Calib_Speed, io_stEdit.stSettings.Loaded_Speed),
+                             MAX(io_stEdit.stSettings.Shuttle_Speed, io_stEdit.stSettings.Pallet_Speed)));
+    uiMaxSpeedPct := MAX(uiMaxSpeedPct, MAX(io_stEdit.stSettings.Empty_Speed, io_stEdit.stSettings.Dock_speed));
+
+    sError := '';
+    IF bMoving THEN
+        sError := 'VTD moving - stop it first';
+    ELSIF uiMaxSpeedPct > MAX_SPEED_PCT THEN
+        sError := 'a speed is > 120 %';
+    ELSIF io_stEdit.stSettings.SEW_Speed_At_100pct < 0
+        OR io_stEdit.stSettings.SEW_Speed_At_100pct > MAX_SEW_SPEED_100PCT THEN
+        sError := 'SEW speed at 100 % must be 0..27305 user units';
+    ELSIF io_stEdit.stSettings.Highest_Level > MAX_LEVEL THEN
+        sError := 'highest level > 8';
+    ELSIF io_stEdit.stSettings.Lowest_Level > io_stEdit.stSettings.Highest_Level THEN
+        sError := 'lowest level > highest level';
+    END_IF
+
+    IF sError = '' THEN
+        Settings.VTD := io_stEdit.stSettings;
+        io_stEdit.sMessage := 'Saved';
+        io_stEdit.bMessageAlarm := FALSE;
+    ELSE
+        io_stEdit.sMessage := CONCAT('NOT saved - ', sError);
+        io_stEdit.bMessageAlarm := TRUE;
+    END_IF
+END_IF
+{endregion}
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_Keyence_SrxDevice" Id="{98986b9e-5c24-4573-8316-d8a5d7ebc5a1}">
+    <Declaration><![CDATA[// One Keyence SR-X code reader in GVL Control: raw process image and decoded status.
+// stProcessInput is filled by FC Inputs; stProcessOutput and stStatus are written by the owner
+// of the reader (MAIN: FB_Barcode_ReaderTest, TEST ONLY); stProcessOutput is sent by FC Outputs.
+TYPE ST_Keyence_SrxDevice :
+STRUCT
+    stProcessInput : ST_Keyence_SrxProcessInput;    // IO_BarcodeReaders -> PLC (FC Inputs)
+    stProcessOutput : ST_Keyence_SrxProcessOutput;  // PLC -> IO_BarcodeReaders (FC Outputs)
+    stStatus : ST_Keyence_SrxStatus;                // Decoded status and last result
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

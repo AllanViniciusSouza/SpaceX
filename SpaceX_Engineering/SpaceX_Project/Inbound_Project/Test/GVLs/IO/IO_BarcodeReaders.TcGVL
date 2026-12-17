@@ -1,0 +1,148 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <GVL Name="IO_BarcodeReaders" Id="{acaccc88-6e7d-403e-a14f-4d54762d6b87}">
+    <Declaration><![CDATA[// Source: TwinCAT I/O tree, PROFINET (EL6633), boxes barcode-reader1..3 (GSDML SR-X1H3H,
+// 30_Device_Files/SR_gsdml_15); manual SR-X UM N80BR ch. 17 (p. 141-145); drawing
+// INBOUND VTD ELECTRICAL DRAWING_9_17_26.pdf (rev D) sheets 39.3, 40.0, 40.1.
+// Keyence SR-X300 code readers. The three boxes have the same modules:
+//   inputs slots 1-9 (Read Data 128 Byte), outputs slots 13-17 (User Data 128 Byte).
+// Raw process data only: bit registers as BYTE (bit map in the comment), words as UINT.
+// Link each variable in TwinCAT XAE to the item named in its comment. The bit registers are
+// bit structures (PN_..._Register) in the I/O tree: tick "Matching Size" (or "All Types")
+// in the link dialog to link them to the BYTE.
+// Box -> reader is not confirmed: drawing rev D shows 40BCS1 (40RIO1 P2) and an untagged
+// reader on 39NS2-X3; the third reader is not in the drawing.
+// Read only by FC Inputs / written only by FC Outputs.
+// (HS) = works only with data handshake enabled in the reader (AutoID Network Navigator).
+// Device-reserved words of slot 8 and PnIoBoxCtrl are not declared.
+{attribute 'qualified_only'}
+VAR_GLOBAL
+    // ---------------------------------------------------------------- BCR1 = box barcode-reader1
+    // PROFINET connection of the box.
+    BCR1_PnIoBoxState AT %I* : WORD; // barcode-reader1 > PnIoBoxState (0 = no error)
+    BCR1_PnIoBoxDiag AT %I* : WORD;  // barcode-reader1 > PnIoBoxDiag
+
+    // Reader -> PLC, bit registers (slots 1-6).
+    BCR1_HANDSHAKE_STATUS AT %I* : BYTE;  // barcode-reader1 > Slot 1 Handshake and General Error Status Bits | .0 Error, .1 Result Data Available (HS), .2 Result Data Strobe (HS), .6 Buffer Overflow Error, .7 General Error
+    BCR1_BUSY_STATUS AT %I* : BYTE;       // barcode-reader1 > Slot 2 BUSY Status Bits | .0 BUSY, .1 TRG BUSY, .2 LOCK BUSY, .3 MODE BUSY, .4 ERR BUSY, .6 READY
+    BCR1_COMPLETION_STATUS AT %I* : BYTE; // barcode-reader1 > Slot 3 Completion Status Bits | .0 Read Complete, .1 Preset Complete, .2 Register Preset Data Complete, .3 Tune Complete, .4 BLOAD Complete, .7 EXT. Request Complete
+    BCR1_ERROR_STATUS AT %I* : BYTE;      // barcode-reader1 > Slot 4 Error Status Bits | .0 Read Failure, .1 Preset Failure, .2 Register Preset Data Failure, .3 Tune Failure, .4 BLOAD Failure, .7 EXT. Request Failure
+    BCR1_TERMINAL_STATUS AT %I* : BYTE;   // barcode-reader1 > Slot 5 Terminal Status Bits | .0 IN1, .1 IN2, .2 IN3, .4 OUT1, .5 OUT2, .6 OUT3, .7 OUT4
+    BCR1_UNSTABLE_STATUS AT %I* : BYTE;   // barcode-reader1 > Slot 6 Unstable Read Status Bits | 1 = unstable: .0 any, .1 Matching Level, .2 ISO/IEC 15415, .3 AIM DPM, .4 SAE AS9132, .5 ISO/IEC 15416
+
+    // Reader -> PLC, words (slots 7-8).
+    BCR1_MATCHING_LEVEL AT %I* : UINT;              // barcode-reader1 > Slot 7 > Matching Level | 0..100
+    BCR1_GRADE_ISO15415 AT %I* : UINT;              // barcode-reader1 > Slot 7 > ISO/IEC 15415 Grade | 4 A, 3 B, 2 C, 1 D, 0 F
+    BCR1_GRADE_AIM_DPM AT %I* : UINT;               // barcode-reader1 > Slot 7 > ISO/IEC TR 29158 (AIM DPM-1-2006) Grade | 4 A .. 0 F
+    BCR1_GRADE_ISO15416 AT %I* : UINT;              // barcode-reader1 > Slot 7 > ISO/IEC 15416 Grade | 4 A .. 0 F
+    BCR1_READ_RESULT_CODE AT %I* : UINT;            // barcode-reader1 > Slot 8 > Read Result Code | 0 OK, 201 read error, 202 compare error (manual p. 144)
+    BCR1_PRESET_RESULT_CODE AT %I* : UINT;          // barcode-reader1 > Slot 8 > Preset Result Code
+    BCR1_REGISTER_PRESET_RESULT_CODE AT %I* : UINT; // barcode-reader1 > Slot 8 > Register Preset Data Result Code
+    BCR1_TUNE_RESULT_CODE AT %I* : UINT;            // barcode-reader1 > Slot 8 > Tune Result Code | 210 / 213 tuning failed
+    BCR1_BLOAD_RESULT_CODE AT %I* : UINT;           // barcode-reader1 > Slot 8 > Bload Result Code
+    BCR1_EXT_REQUEST_RESULT_CODE AT %I* : UINT;     // barcode-reader1 > Slot 8 > EXT. Request Result Code | read started by the IN terminal
+    BCR1_GENERAL_ERROR_CODE AT %I* : UINT;          // barcode-reader1 > Slot 8 > General Error Code | valid while HANDSHAKE_STATUS.7
+    BCR1_SLAVE_ID AT %I* : UINT;                    // barcode-reader1 > Slot 8 > Slave ID | 0..31
+
+    // Reader -> PLC, read data (slot 9, Read Data 128 Byte).
+    BCR1_RESULT_DATA_READY_COUNT AT %I* : UINT;      // barcode-reader1 > Slot 9 > Result Data Ready Count | 0..65535, wraps to 0
+    BCR1_RESULT_DATA_UPDATE_COUNT AT %I* : UINT;     // barcode-reader1 > Slot 9 > Result Data Update Count | 0..65535, wraps to 0
+    BCR1_TRIGGER_INPUT_COUNT AT %I* : UINT;          // barcode-reader1 > Slot 9 > Trigger Input Count for Master
+    BCR1_RESULT_DATA_SIZE AT %I* : UINT;             // barcode-reader1 > Slot 9 > Result Data Size | bytes used in RESULT_DATA
+    BCR1_RESULT_DATA AT %I* : ARRAY[0..127] OF BYTE; // barcode-reader1 > Slot 9 > Result Data | ASCII, CR terminator by default, 'ERROR' on read failure
+
+    // PLC -> reader (slots 13-17). Written only by FC Outputs.
+    BCR1_LATCH_ERROR_CLEAR AT %Q* : BYTE;          // barcode-reader1 > Slot 13 Latch and Error Clear Control Bits | .1 Result Data Latch (HS), .7 Error Clear (0 -> 1)
+    BCR1_OPERATION_REQUEST AT %Q* : BYTE;          // barcode-reader1 > Slot 14 Operation Instruction Control Bits | .0 Read Request (1 read, 0 stop), .1 Preset, .2 Register Preset Data, .3 Tune, .4 BLOAD
+    BCR1_COMPLETION_CLEAR AT %Q* : BYTE;           // barcode-reader1 > Slot 15 Completion Clear Control Bits | .0 Read Complete Clear, .1 Preset, .2 Register Preset Data, .3 Tune, .4 BLOAD, .7 EXT. Request
+    BCR1_BANK_NUMBER AT %Q* : UINT;                // barcode-reader1 > Slot 16 Parameter Bank Number | 1..16 for read / tune; other value = alternate reading
+    BCR1_USER_DATA_SIZE AT %Q* : UINT;             // barcode-reader1 > Slot 17 > User Data Size | reserved: preset data not used
+    BCR1_USER_DATA AT %Q* : ARRAY[0..127] OF BYTE; // barcode-reader1 > Slot 17 > User Data | reserved: preset data not used
+
+    // ---------------------------------------------------------------- BCR2 = box barcode-reader2
+    // PROFINET connection of the box.
+    BCR2_PnIoBoxState AT %I* : WORD; // barcode-reader2 > PnIoBoxState (0 = no error)
+    BCR2_PnIoBoxDiag AT %I* : WORD;  // barcode-reader2 > PnIoBoxDiag
+
+    // Reader -> PLC, bit registers (slots 1-6).
+    BCR2_HANDSHAKE_STATUS AT %I* : BYTE;  // barcode-reader2 > Slot 1 Handshake and General Error Status Bits | .0 Error, .1 Result Data Available (HS), .2 Result Data Strobe (HS), .6 Buffer Overflow Error, .7 General Error
+    BCR2_BUSY_STATUS AT %I* : BYTE;       // barcode-reader2 > Slot 2 BUSY Status Bits | .0 BUSY, .1 TRG BUSY, .2 LOCK BUSY, .3 MODE BUSY, .4 ERR BUSY, .6 READY
+    BCR2_COMPLETION_STATUS AT %I* : BYTE; // barcode-reader2 > Slot 3 Completion Status Bits | .0 Read Complete, .1 Preset Complete, .2 Register Preset Data Complete, .3 Tune Complete, .4 BLOAD Complete, .7 EXT. Request Complete
+    BCR2_ERROR_STATUS AT %I* : BYTE;      // barcode-reader2 > Slot 4 Error Status Bits | .0 Read Failure, .1 Preset Failure, .2 Register Preset Data Failure, .3 Tune Failure, .4 BLOAD Failure, .7 EXT. Request Failure
+    BCR2_TERMINAL_STATUS AT %I* : BYTE;   // barcode-reader2 > Slot 5 Terminal Status Bits | .0 IN1, .1 IN2, .2 IN3, .4 OUT1, .5 OUT2, .6 OUT3, .7 OUT4
+    BCR2_UNSTABLE_STATUS AT %I* : BYTE;   // barcode-reader2 > Slot 6 Unstable Read Status Bits | 1 = unstable: .0 any, .1 Matching Level, .2 ISO/IEC 15415, .3 AIM DPM, .4 SAE AS9132, .5 ISO/IEC 15416
+
+    // Reader -> PLC, words (slots 7-8).
+    BCR2_MATCHING_LEVEL AT %I* : UINT;              // barcode-reader2 > Slot 7 > Matching Level | 0..100
+    BCR2_GRADE_ISO15415 AT %I* : UINT;              // barcode-reader2 > Slot 7 > ISO/IEC 15415 Grade | 4 A, 3 B, 2 C, 1 D, 0 F
+    BCR2_GRADE_AIM_DPM AT %I* : UINT;               // barcode-reader2 > Slot 7 > ISO/IEC TR 29158 (AIM DPM-1-2006) Grade | 4 A .. 0 F
+    BCR2_GRADE_ISO15416 AT %I* : UINT;              // barcode-reader2 > Slot 7 > ISO/IEC 15416 Grade | 4 A .. 0 F
+    BCR2_READ_RESULT_CODE AT %I* : UINT;            // barcode-reader2 > Slot 8 > Read Result Code | 0 OK, 201 read error, 202 compare error (manual p. 144)
+    BCR2_PRESET_RESULT_CODE AT %I* : UINT;          // barcode-reader2 > Slot 8 > Preset Result Code
+    BCR2_REGISTER_PRESET_RESULT_CODE AT %I* : UINT; // barcode-reader2 > Slot 8 > Register Preset Data Result Code
+    BCR2_TUNE_RESULT_CODE AT %I* : UINT;            // barcode-reader2 > Slot 8 > Tune Result Code | 210 / 213 tuning failed
+    BCR2_BLOAD_RESULT_CODE AT %I* : UINT;           // barcode-reader2 > Slot 8 > Bload Result Code
+    BCR2_EXT_REQUEST_RESULT_CODE AT %I* : UINT;     // barcode-reader2 > Slot 8 > EXT. Request Result Code | read started by the IN terminal
+    BCR2_GENERAL_ERROR_CODE AT %I* : UINT;          // barcode-reader2 > Slot 8 > General Error Code | valid while HANDSHAKE_STATUS.7
+    BCR2_SLAVE_ID AT %I* : UINT;                    // barcode-reader2 > Slot 8 > Slave ID | 0..31
+
+    // Reader -> PLC, read data (slot 9, Read Data 128 Byte).
+    BCR2_RESULT_DATA_READY_COUNT AT %I* : UINT;      // barcode-reader2 > Slot 9 > Result Data Ready Count | 0..65535, wraps to 0
+    BCR2_RESULT_DATA_UPDATE_COUNT AT %I* : UINT;     // barcode-reader2 > Slot 9 > Result Data Update Count | 0..65535, wraps to 0
+    BCR2_TRIGGER_INPUT_COUNT AT %I* : UINT;          // barcode-reader2 > Slot 9 > Trigger Input Count for Master
+    BCR2_RESULT_DATA_SIZE AT %I* : UINT;             // barcode-reader2 > Slot 9 > Result Data Size | bytes used in RESULT_DATA
+    BCR2_RESULT_DATA AT %I* : ARRAY[0..127] OF BYTE; // barcode-reader2 > Slot 9 > Result Data | ASCII, CR terminator by default, 'ERROR' on read failure
+
+    // PLC -> reader (slots 13-17). Written only by FC Outputs.
+    BCR2_LATCH_ERROR_CLEAR AT %Q* : BYTE;          // barcode-reader2 > Slot 13 Latch and Error Clear Control Bits | .1 Result Data Latch (HS), .7 Error Clear (0 -> 1)
+    BCR2_OPERATION_REQUEST AT %Q* : BYTE;          // barcode-reader2 > Slot 14 Operation Instruction Control Bits | .0 Read Request (1 read, 0 stop), .1 Preset, .2 Register Preset Data, .3 Tune, .4 BLOAD
+    BCR2_COMPLETION_CLEAR AT %Q* : BYTE;           // barcode-reader2 > Slot 15 Completion Clear Control Bits | .0 Read Complete Clear, .1 Preset, .2 Register Preset Data, .3 Tune, .4 BLOAD, .7 EXT. Request
+    BCR2_BANK_NUMBER AT %Q* : UINT;                // barcode-reader2 > Slot 16 Parameter Bank Number | 1..16 for read / tune; other value = alternate reading
+    BCR2_USER_DATA_SIZE AT %Q* : UINT;             // barcode-reader2 > Slot 17 > User Data Size | reserved: preset data not used
+    BCR2_USER_DATA AT %Q* : ARRAY[0..127] OF BYTE; // barcode-reader2 > Slot 17 > User Data | reserved: preset data not used
+
+    // ---------------------------------------------------------------- BCR3 = box barcode-reader3
+    // PROFINET connection of the box.
+    BCR3_PnIoBoxState AT %I* : WORD; // barcode-reader3 > PnIoBoxState (0 = no error)
+    BCR3_PnIoBoxDiag AT %I* : WORD;  // barcode-reader3 > PnIoBoxDiag
+
+    // Reader -> PLC, bit registers (slots 1-6).
+    BCR3_HANDSHAKE_STATUS AT %I* : BYTE;  // barcode-reader3 > Slot 1 Handshake and General Error Status Bits | .0 Error, .1 Result Data Available (HS), .2 Result Data Strobe (HS), .6 Buffer Overflow Error, .7 General Error
+    BCR3_BUSY_STATUS AT %I* : BYTE;       // barcode-reader3 > Slot 2 BUSY Status Bits | .0 BUSY, .1 TRG BUSY, .2 LOCK BUSY, .3 MODE BUSY, .4 ERR BUSY, .6 READY
+    BCR3_COMPLETION_STATUS AT %I* : BYTE; // barcode-reader3 > Slot 3 Completion Status Bits | .0 Read Complete, .1 Preset Complete, .2 Register Preset Data Complete, .3 Tune Complete, .4 BLOAD Complete, .7 EXT. Request Complete
+    BCR3_ERROR_STATUS AT %I* : BYTE;      // barcode-reader3 > Slot 4 Error Status Bits | .0 Read Failure, .1 Preset Failure, .2 Register Preset Data Failure, .3 Tune Failure, .4 BLOAD Failure, .7 EXT. Request Failure
+    BCR3_TERMINAL_STATUS AT %I* : BYTE;   // barcode-reader3 > Slot 5 Terminal Status Bits | .0 IN1, .1 IN2, .2 IN3, .4 OUT1, .5 OUT2, .6 OUT3, .7 OUT4
+    BCR3_UNSTABLE_STATUS AT %I* : BYTE;   // barcode-reader3 > Slot 6 Unstable Read Status Bits | 1 = unstable: .0 any, .1 Matching Level, .2 ISO/IEC 15415, .3 AIM DPM, .4 SAE AS9132, .5 ISO/IEC 15416
+
+    // Reader -> PLC, words (slots 7-8).
+    BCR3_MATCHING_LEVEL AT %I* : UINT;              // barcode-reader3 > Slot 7 > Matching Level | 0..100
+    BCR3_GRADE_ISO15415 AT %I* : UINT;              // barcode-reader3 > Slot 7 > ISO/IEC 15415 Grade | 4 A, 3 B, 2 C, 1 D, 0 F
+    BCR3_GRADE_AIM_DPM AT %I* : UINT;               // barcode-reader3 > Slot 7 > ISO/IEC TR 29158 (AIM DPM-1-2006) Grade | 4 A .. 0 F
+    BCR3_GRADE_ISO15416 AT %I* : UINT;              // barcode-reader3 > Slot 7 > ISO/IEC 15416 Grade | 4 A .. 0 F
+    BCR3_READ_RESULT_CODE AT %I* : UINT;            // barcode-reader3 > Slot 8 > Read Result Code | 0 OK, 201 read error, 202 compare error (manual p. 144)
+    BCR3_PRESET_RESULT_CODE AT %I* : UINT;          // barcode-reader3 > Slot 8 > Preset Result Code
+    BCR3_REGISTER_PRESET_RESULT_CODE AT %I* : UINT; // barcode-reader3 > Slot 8 > Register Preset Data Result Code
+    BCR3_TUNE_RESULT_CODE AT %I* : UINT;            // barcode-reader3 > Slot 8 > Tune Result Code | 210 / 213 tuning failed
+    BCR3_BLOAD_RESULT_CODE AT %I* : UINT;           // barcode-reader3 > Slot 8 > Bload Result Code
+    BCR3_EXT_REQUEST_RESULT_CODE AT %I* : UINT;     // barcode-reader3 > Slot 8 > EXT. Request Result Code | read started by the IN terminal
+    BCR3_GENERAL_ERROR_CODE AT %I* : UINT;          // barcode-reader3 > Slot 8 > General Error Code | valid while HANDSHAKE_STATUS.7
+    BCR3_SLAVE_ID AT %I* : UINT;                    // barcode-reader3 > Slot 8 > Slave ID | 0..31
+
+    // Reader -> PLC, read data (slot 9, Read Data 128 Byte).
+    BCR3_RESULT_DATA_READY_COUNT AT %I* : UINT;      // barcode-reader3 > Slot 9 > Result Data Ready Count | 0..65535, wraps to 0
+    BCR3_RESULT_DATA_UPDATE_COUNT AT %I* : UINT;     // barcode-reader3 > Slot 9 > Result Data Update Count | 0..65535, wraps to 0
+    BCR3_TRIGGER_INPUT_COUNT AT %I* : UINT;          // barcode-reader3 > Slot 9 > Trigger Input Count for Master
+    BCR3_RESULT_DATA_SIZE AT %I* : UINT;             // barcode-reader3 > Slot 9 > Result Data Size | bytes used in RESULT_DATA
+    BCR3_RESULT_DATA AT %I* : ARRAY[0..127] OF BYTE; // barcode-reader3 > Slot 9 > Result Data | ASCII, CR terminator by default, 'ERROR' on read failure
+
+    // PLC -> reader (slots 13-17). Written only by FC Outputs.
+    BCR3_LATCH_ERROR_CLEAR AT %Q* : BYTE;          // barcode-reader3 > Slot 13 Latch and Error Clear Control Bits | .1 Result Data Latch (HS), .7 Error Clear (0 -> 1)
+    BCR3_OPERATION_REQUEST AT %Q* : BYTE;          // barcode-reader3 > Slot 14 Operation Instruction Control Bits | .0 Read Request (1 read, 0 stop), .1 Preset, .2 Register Preset Data, .3 Tune, .4 BLOAD
+    BCR3_COMPLETION_CLEAR AT %Q* : BYTE;           // barcode-reader3 > Slot 15 Completion Clear Control Bits | .0 Read Complete Clear, .1 Preset, .2 Register Preset Data, .3 Tune, .4 BLOAD, .7 EXT. Request
+    BCR3_BANK_NUMBER AT %Q* : UINT;                // barcode-reader3 > Slot 16 Parameter Bank Number | 1..16 for read / tune; other value = alternate reading
+    BCR3_USER_DATA_SIZE AT %Q* : UINT;             // barcode-reader3 > Slot 17 > User Data Size | reserved: preset data not used
+    BCR3_USER_DATA AT %Q* : ARRAY[0..127] OF BYTE; // barcode-reader3 > Slot 17 > User Data | reserved: preset data not used
+END_VAR
+]]></Declaration>
+  </GVL>
+</TcPlcObject>

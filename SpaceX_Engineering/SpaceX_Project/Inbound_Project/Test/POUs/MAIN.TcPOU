@@ -6,9 +6,13 @@ VAR
 	 // TEST ONLY - VTD MOVIPRO process data communication check.
     fbVtdProcessDataTest : FB_SEW_ProcessDataTest;
     // TEST ONLY - VTD manual control from the screen VTD_ManualTest.
+    // Not called since 2026-12-17: the VTD is controlled only from the screen VTD (VTD_FB).
     fbVtdManualControl : FB_VTD_ManualControl;
     // Euchner MGB2 gate lock 44SD1: white button 1 = unlock request, button 2 = lock + reset.
     fbGateLock : FB_Gate_Mgb2Lock;
+    // TEST ONLY - screen BarcodeTest: owner of the Keyence SR-X300 code readers BCR1..3.
+    afbBarcodeTest : ARRAY[1..GVL_Barcode_Const.READER_COUNT] OF FB_Barcode_ReaderTest;
+    iReader : INT;                                  // Loop index over the code readers
     // Safety reset from the HMI (button SAFETY RESET) or the white button 2 of the MGB2:
     // one pulse per rising edge.
     rtSafetyReset : R_TRIG;
@@ -17,6 +21,16 @@ VAR
     // Only writers of the conveyor drive PO words until the automatic conveyor FBs are added.
     fbCnvManualPair : FB_CNV_ManualPair;            // Screen CNV: ECnv + LCnv[1..6]
     fbCarouselManualPair : FB_Carousel_ManualPair;  // Screen Carrousel: popup transfer, rollers, chain, TBCnv
+    // Production FBs. Screen CNV: button PROD FB selects the owner of the conveyor drives.
+    // Screen VTD: VTD_FB is always the owner of the VTD drive.
+    fbCnvProduction : FB_CNV_Production;            // EConveyor_FB + Buffer_Conveyor_FB[1..6]
+    fbVtdProduction : FB_VTD_Production;            // VTD_FB
+    // Pop-up SETTINGS of the screens CNV and VTD (production settings, PERSISTENT).
+    fbCnvSettingsHmi : FB_CNV_SettingsHmi;          // Conveyors A and B selected on the screen CNV
+    fbVtdSettingsHmi : FB_VTD_SettingsHmi;          // Settings.VTD
+    iCnvTap : INT;                                  // Tile touched on the screen CNV, read before FB_CNV_ManualPair resets it
+    stECnvKeep : ECnv_Control_DUT;                  // Control.ECnv kept over FB_CNV_ManualPair while the production FBs own it
+    astLCnvKeep : ARRAY[1..6] OF Buffer_Cnv_Control_DUT; // Control.LCnv kept over FB_CNV_ManualPair while the production FBs own it
 END_VAR
 ]]></Declaration>
     <Implementation>
@@ -24,6 +38,9 @@ END_VAR
 
 // 1. IO inputs -> internal variables
 Inputs();
+
+// One-time copy of the bench test values into the PERSISTENT production settings (2026-12-17).
+FC_Settings_MigrateFromTest();
 
 // 2. Logic on internal variables
 // Euchner MGB2 gate lock (44SD1): white button 1 or the HMI tap REQUEST ACCESS latches the
@@ -54,49 +71,93 @@ Control.SafetyReset := tpSafetyReset.Q;
 // Conveyor screens CNV and Carrousel: manual jog / semi-auto transfer of two selected conveyors.
 // Each block owns the drives of its screen (FB_SEW_VelocityDrive) and writes GVL_HMI_CNV /
 // GVL_HMI_Carousel. When the automatic conveyor FBs are added, select one owner per drive here.
+iCnvTap := GVL_HMI_CNV.stPairCommand.iTap;
+// FB_CNV_ManualPair always writes Control.ECnv / LCnv[n] (PO, Motor status, Running). While the
+// production FBs own these drives, their Control data is kept unchanged over that call
+// (owner from the previous cycle, the same value for both IFs).
+IF fbCnvProduction.q_bOwnerProduction THEN
+    stECnvKeep := Control.ECnv;
+    astLCnvKeep := Control.LCnv;
+END_IF
 fbCnvManualPair();
+IF fbCnvProduction.q_bOwnerProduction THEN
+    Control.ECnv := stECnvKeep;
+    Control.LCnv := astLCnvKeep;
+END_IF
 fbCarouselManualPair();
 
-// TEST ONLY - two sources can write the VTD process outputs, only one at a time:
-//  - the raw write of the process data screen is refused (its HMI toggle is reset)
-//    while the manual screen has the drive enabled;
-//  - the manual control is inhibited while the raw write is active.
-IF fbVtdManualControl.q_stStatus.bEnableActive THEN
-    GVL_HMI_VTD.stPdCommand.bTestWriteEnable := FALSE;
-END_IF
+// Screen CNV, button PROD FB: production FBs (EConveyor_FB, Buffer_Conveyor_FB L1..L6).
+// Called after FB_CNV_ManualPair: while they own the drives they overwrite the PO words.
+fbCnvProduction(i_iTap := iCnvTap,
+                io_stCommand := GVL_HMI_CNV.stProdCommand,
+                q_stStatus => GVL_HMI_CNV.stProdStatus);
 
-// TEST ONLY - VTD MOVIPRO process data communication check.
+// Pop-up SETTINGS (screens CNV and VTD): load, validate and save the production settings.
+fbCnvSettingsHmi(i_iDeviceA := fbCnvManualPair.q_iDeviceA,
+                 i_iDeviceB := fbCnvManualPair.q_iDeviceB,
+                 io_stCommand := GVL_HMI_CNV.stSettingsCommand,
+                 io_stEdit := GVL_HMI_CNV.stSettingsEdit);
+fbVtdSettingsHmi(io_stCommand := GVL_HMI_VTD.stSettingsCommand,
+                 io_stEdit := GVL_HMI_VTD.stSettingsEdit);
+
+// VTD: controlled ONLY from the screen VTD by the production VTD_FB (user decision 2026-12-17).
+// The test screens no longer write the VTD process outputs:
+//  - Process Data: read only, the raw write is forced off;
+//  - VTD Manual Test: FB_VTD_ManualControl is not called any more (it could enable the drive,
+//    and release the brake, at standstill).
+GVL_HMI_VTD.stPdCommand.bTestWriteEnable := FALSE;
+
+// Screen Process Data (read only): raw PI words and EtherCAT state of the MOVIPRO.
 fbVtdProcessDataTest(
     i_aProcessInput := Control.VTD.Motor.stProcessInput.aWord,
     i_bWcStateError := Control.VTD.Motor.stProcessInput.bWcStateError,
     i_uiEcState := Control.VTD.Motor.stProcessInput.uiEcState,
-    i_bTestWriteEnable := GVL_HMI_VTD.stPdCommand.bTestWriteEnable,
-    i_bTestAllowControlWord := GVL_HMI_VTD.stPdCommand.bTestAllowControlWord,
+    i_bTestWriteEnable := FALSE,
+    i_bTestAllowControlWord := FALSE,
     i_aTestProcessOutput := GVL_HMI_VTD.stPdCommand.aTestProcessOutput);
 
-// TEST ONLY - VTD manual control (jog, modes, speed, software stop, reset).
-fbVtdManualControl(
-    i_stProcessInput := Control.VTD.Motor.stProcessInput,
-    i_bInhibit := fbVtdProcessDataTest.q_bTestWriteActive,
-    i_stSettings := GVL_HMI_VTD.stManualSettings,
-    io_stCommand := GVL_HMI_VTD.stManualCommand);
+// TEST ONLY (until 2026-12-17) - VTD manual control from the screen VTD_ManualTest and raw PO
+// write of the screen Process Data. Not used any more: the VTD is controlled only from the
+// screen VTD (VTD_FB below).
+// fbVtdManualControl(
+//     i_stProcessInput := Control.VTD.Motor.stProcessInput,
+//     i_bInhibit := fbVtdProcessDataTest.q_bTestWriteActive,
+//     i_stSettings := GVL_HMI_VTD.stManualSettings,
+//     io_stCommand := GVL_HMI_VTD.stManualCommand);
+//
+// IF fbVtdProcessDataTest.q_bTestWriteActive THEN
+//     Control.VTD.Motor.aProcessOutput := fbVtdProcessDataTest.q_aProcessOutput;
+// ELSE
+//     Control.VTD.Motor.aProcessOutput := fbVtdManualControl.q_aProcessOutput;
+// END_IF
 
-IF fbVtdProcessDataTest.q_bTestWriteActive THEN
-    Control.VTD.Motor.aProcessOutput := fbVtdProcessDataTest.q_aProcessOutput;
-ELSE
-    Control.VTD.Motor.aProcessOutput := fbVtdManualControl.q_aProcessOutput;
-END_IF
+// Screen VTD: production VTD_FB, the only writer of Control.VTD.Motor.aProcessOutput.
+fbVtdProduction(io_stCommand := GVL_HMI_VTD.stCommand);
+
+// TEST ONLY - screen BarcodeTest: code readers BCR1..3 (Keyence SR-X300 on PROFINET),
+// READ / STOP / CONTINUOUS / CLEAR ERROR. Only writer of Control.BarcodeReader[n].stProcessOutput
+// and of GVL_HMI_Barcode.astReaderStatus[n]. In production the station logic replaces it.
+FOR iReader := 1 TO GVL_Barcode_Const.READER_COUNT DO
+    afbBarcodeTest[iReader](
+        i_stProcessInput := Control.BarcodeReader[iReader].stProcessInput,
+        io_stCommand := GVL_HMI_Barcode.astReaderCommand[iReader],
+        q_stProcessOutput => Control.BarcodeReader[iReader].stProcessOutput,
+        q_stReaderStatus => Control.BarcodeReader[iReader].stStatus,
+        q_stHmiStatus => GVL_HMI_Barcode.astReaderStatus[iReader]);
+END_FOR
 
 // 3. HMI status
 FC_VTD_PdHmiUpdateStatus(
     io_fbProcessData := fbVtdProcessDataTest,
     io_stStatus := GVL_HMI_VTD.stPdStatus);
-// PO really sent to the drive (raw write or manual control).
+// PO really sent to the drive (VTD_FB).
 GVL_HMI_VTD.stPdStatus.aProcessOutputSent := Control.VTD.Motor.aProcessOutput;
-GVL_HMI_VTD.stManualStatus := fbVtdManualControl.q_stStatus;
+// TEST ONLY (until 2026-12-17) - status of the screen VTD_ManualTest, FB not called any more.
+// GVL_HMI_VTD.stManualStatus := fbVtdManualControl.q_stStatus;
 // Screen VTD: levels, stoppers, pallet and platform animation (display only).
+// Position PI 7/8 decoded by VTD_FB (FB_SEW_Drive) - was taken from FB_VTD_ManualControl.
 FC_VTD_HmiUpdateStatus(
-    i_diActualPosition := fbVtdManualControl.q_stStatus.stDrive.diActualPosition,
+    i_diActualPosition := Control.VTD.Motor.stStatus.diActualPosition,
     io_stStatus := GVL_HMI_VTD.stStatus);
 GVL_HMI_System.stStatus.bSafetyResetActive := tpSafetyReset.Q;
 FC_Gate_HmiUpdateStatus(

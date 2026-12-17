@@ -1,0 +1,46 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_Keyence_SrxProcessInput" Id="{286daa36-cc04-44ed-b18b-26737a1ec71d}">
+    <Declaration><![CDATA[// Raw process inputs of one Keyence SR-X code reader on PROFINET (GSDML SR-X1H3H).
+// Source: manual SR-X UM N80BR ch. 17, p. 141-143 (memory map); modules as in IO_BarcodeReaders
+// (slots 1-9, Read Data 128 Byte).
+// Filled only by FC Inputs; read by FB_Keyence_SrxReader. No decoding here.
+TYPE ST_Keyence_SrxProcessInput :
+STRUCT
+    // PROFINET connection of the box
+    wPnIoBoxState : WORD;                   // 0 = no error
+    wPnIoBoxDiag : WORD;
+
+    // Bit registers (slots 1-6)
+    byHandshakeStatus : BYTE;               // Slot 1: .0 Error, .1 Result Data Available, .2 Result Data Strobe, .6 Buffer Overflow, .7 General Error
+    byBusyStatus : BYTE;                    // Slot 2: .0 BUSY, .1 TRG BUSY, .2 LOCK BUSY, .3 MODE BUSY, .4 ERR BUSY, .6 READY
+    byCompletionStatus : BYTE;              // Slot 3: .0 Read Complete, .1 Preset, .2 Register Preset Data, .3 Tune, .4 BLOAD, .7 EXT. Request
+    byErrorStatus : BYTE;                   // Slot 4: .0 Read Failure, .1 Preset, .2 Register Preset Data, .3 Tune, .4 BLOAD, .7 EXT. Request
+    byTerminalStatus : BYTE;                // Slot 5: .0 IN1, .1 IN2, .2 IN3, .4 OUT1, .5 OUT2, .6 OUT3, .7 OUT4
+    byUnstableStatus : BYTE;                // Slot 6: .0 Unstable, .1 Matching Level, .2 ISO/IEC 15415, .3 AIM DPM, .4 SAE AS9132, .5 ISO/IEC 15416
+
+    // Words (slots 7-8)
+    uiMatchingLevel : UINT;                 // 0..100
+    uiGradeIso15415 : UINT;                 // 4 A, 3 B, 2 C, 1 D, 0 F
+    uiGradeAimDpm : UINT;                   // 4 A .. 0 F
+    uiGradeIso15416 : UINT;                 // 4 A .. 0 F
+    uiReadResultCode : UINT;                // 0 OK, 201 read error, 202 compare error (manual p. 144)
+    uiPresetResultCode : UINT;
+    uiRegisterPresetResultCode : UINT;
+    uiTuneResultCode : UINT;
+    uiBloadResultCode : UINT;
+    uiExtRequestResultCode : UINT;
+    uiGeneralErrorCode : UINT;              // Valid while byHandshakeStatus.7
+    uiSlaveId : UINT;                       // 0..31
+
+    // Read data (slot 9, Read Data 128 Byte)
+    uiResultDataReadyCount : UINT;          // 0..65535, wraps to 0
+    uiResultDataUpdateCount : UINT;         // 0..65535, wraps to 0
+    uiTriggerInputCount : UINT;
+    uiResultDataSize : UINT;                // Bytes used in abyResultData
+    abyResultData : ARRAY[0..127] OF BYTE;  // ASCII, CR terminator by default, 'ERROR' on a failed read
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

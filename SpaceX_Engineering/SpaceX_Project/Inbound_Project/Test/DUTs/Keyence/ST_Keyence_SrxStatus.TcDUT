@@ -1,0 +1,39 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_Keyence_SrxStatus" Id="{ad50f574-4ff8-4247-8d86-ac038dfe221c}">
+    <Declaration><![CDATA[// Decoded status and last result of one Keyence SR-X code reader.
+// Source: manual SR-X UM N80BR ch. 17, p. 141-144.
+// Written by FB_Keyence_SrxReader (q_stStatus); stored in Control.BarcodeReader[n].stStatus.
+TYPE ST_Keyence_SrxStatus :
+STRUCT
+    // Communication and reader state, decoded every cycle
+    bCommunicationOk : BOOL;            // PROFINET box state 0 and the reader reports READY or BUSY
+    wPnIoBoxState : WORD;               // PROFINET box state, raw
+    bReady : BOOL;                      // Slot 2 .6 READY
+    bBusy : BOOL;                       // Slot 2 .0 BUSY
+    bTriggerBusy : BOOL;                // Slot 2 .1 TRG BUSY: the reader is reading
+    bGeneralError : BOOL;               // Slot 1 .7 General Error (code in uiGeneralErrorCode)
+    bBufferOverflow : BOOL;             // Slot 1 .6 Buffer Overflow Error
+    uiGeneralErrorCode : UINT;          // Slot 8 General Error Code
+
+    // Read sequence of FB_Keyence_SrxReader
+    eState : E_Keyence_SrxReadState;
+    bReadActive : BOOL;                 // Read requested, result not received yet
+    bTimeout : BOOL;                    // Last read stopped by the read timeout (cleared by the next read or Error Clear)
+    bHandshakeError : BOOL;             // Read Complete did not come or did not drop in time (cleared by Error Clear)
+    bError : BOOL;                      // Fault state, General Error or Buffer Overflow
+
+    // Last result, held until the next read starts
+    bReadOk : BOOL;                     // Code read (Read Result Code 0)
+    bReadFailed : BOOL;                 // No code: 'ERROR' / Read Result Code <> 0, or read aborted
+    uiReadResultCode : UINT;            // 0 OK, 201 read error, 202 compare error (manual p. 144)
+    uiMatchingLevel : UINT;             // 0..100
+    sCode : STRING(128);                // Code read, without the CR terminator ('' after a failed read)
+    tReadTime : TIME;                   // From the start of the read to Read Complete
+    udiReadCount : UDINT;               // Finished reads since PLC start (OK + failed)
+    udiReadOkCount : UDINT;             // Reads with a code since PLC start
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

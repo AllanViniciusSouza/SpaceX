@@ -1,0 +1,23 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_HMI_CnvProdCommand" Id="{276fb0b7-ccf9-49bc-98ce-ce2b15227f0f}">
+    <Declaration><![CDATA[// HMI -> PLC: production function blocks (EConveyor_FB, Buffer_Conveyor_FB) on the screen CNV.
+// Read by FB_CNV_Production. All Tap buttons; JOG is hold-to-run (TRUE while pressed).
+// The commands act on the last conveyor tile touched on the screen.
+TYPE ST_HMI_CnvProdCommand :
+STRUCT
+    bOwnerToggle : BOOL;     // Tap: production FBs <-> test tools (pair control) own the drives
+    bModeDisabled : BOOL;    // Tap: Instruction.Mode_Change := 0
+    bModeManual : BOOL;      // Tap: Instruction.Mode_Change := 1
+    bModeSemi : BOOL;        // Tap: Instruction.Mode_Change := 2
+    bModeAuto : BOOL;        // Tap: Instruction.Mode_Change := 3
+    bEnableToggle : BOOL;    // Tap: toggles Instruction.Enable
+    bJogForward : BOOL;      // Hold-to-run: Instruction.Foward (manual)
+    bJogBackward : BOOL;     // Hold-to-run: Instruction.Backward (manual)
+    bReset : BOOL;           // Tap: Instruction.Reset while pressed
+    bStop : BOOL;            // Tap: Instruction.Stop while pressed (software stop, not an E-stop)
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

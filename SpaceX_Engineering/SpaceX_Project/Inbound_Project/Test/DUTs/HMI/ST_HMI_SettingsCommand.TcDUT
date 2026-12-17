@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_HMI_SettingsCommand" Id="{9db6c85e-115f-4a59-bcbc-dd8f2e5435cf}">
+    <Declaration><![CDATA[// HMI -> PLC: pop-up SETTINGS of a screen (CNV, VTD; Carousel later). All Tap buttons, evaluated
+// on the rising edge by the settings block of the screen (FB_CNV_SettingsHmi, FB_VTD_SettingsHmi).
+TYPE ST_HMI_SettingsCommand :
+STRUCT
+    bOpen : BOOL;      // Button SETTINGS of the screen: loads the settings into the edit copy
+    bSave : BOOL;      // Button SAVE of the pop-up: validates the edit copy and writes the settings
+    bReload : BOOL;    // Button RELOAD of the pop-up: discards the edits, loads the settings again
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

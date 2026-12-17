@@ -1,0 +1,134 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Barcode_ReaderTest" Id="{03b085c5-cf1e-49fc-9266-e921a236b2c7}" SpecialFunc="None">
+    <Declaration><![CDATA[// TEST ONLY - test of one Keyence SR-X300 code reader from the screen BarcodeTest.
+// In production the station logic (Barcode_Station_FB, still to be adapted) owns the readers.
+// Source: manual SR-X UM N80BR ch. 17 (through FB_Keyence_SrxReader).
+//
+// Owner of the reader during commissioning: decides when to read and writes the HMI status.
+// It does NOT decode the process data: FB_Keyence_SrxReader does.
+// Called by MAIN for Control.BarcodeReader[n] and GVL_HMI_Barcode.astReaderCommand[n] /
+// astReaderStatus[n]; MAIN copies the outputs back.
+//
+// Behavior:
+//  - READ (tap, rising edge): one read, max READ_TIMEOUT.
+//  - STOP (tap): stops the running read and the continuous mode.
+//  - CONTINUOUS (toggle): a new read CONTINUOUS_PAUSE after the previous one ended. The PLC
+//    resets the toggle on STOP, without communication and in the state Fault of the reader block.
+//    A read without a code does not stop the continuous mode.
+//  - CLEAR ERROR (tap, rising edge): Error Clear to the reader, leaves the state Fault.
+//  - Bank number 0: alternate reading over the banks configured in the reader.
+//  - The continuous mode uses the reader status of the previous call (one PLC cycle).
+//
+// Safety-related behavior:
+//  - The code reader has no safety function. Without communication FB_Keyence_SrxReader removes
+//    the requests and the continuous mode is reset (no automatic restart).
+FUNCTION_BLOCK FB_Barcode_ReaderTest
+VAR_INPUT
+    i_stProcessInput : ST_Keyence_SrxProcessInput;   // Control.BarcodeReader[n].stProcessInput (from FC Inputs)
+END_VAR
+VAR_IN_OUT
+    io_stCommand : ST_HMI_BarcodeReaderCommand;      // GVL_HMI_Barcode.astReaderCommand[n]; CONTINUOUS reset by the PLC
+END_VAR
+VAR_OUTPUT
+    q_stProcessOutput : ST_Keyence_SrxProcessOutput; // To Control.BarcodeReader[n].stProcessOutput (FC Outputs)
+    q_stReaderStatus : ST_Keyence_SrxStatus;         // To Control.BarcodeReader[n].stStatus
+    q_stHmiStatus : ST_HMI_BarcodeReaderStatus;      // To GVL_HMI_Barcode.astReaderStatus[n]
+END_VAR
+VAR
+    fbReader : FB_Keyence_SrxReader;
+
+    // Commands
+    bContinuousBlocked : BOOL;          // STOP, no communication or reader block in Fault
+    bReadStart : BOOL;                  // Start request to fbReader (READ or continuous mode)
+
+    rtrigRead : R_TRIG;
+
+    tonContinuousPause : TON;           // Pause between two reads in the continuous mode
+END_VAR
+VAR CONSTANT
+    READ_TIMEOUT : TIME := T#5S;        // Max time of one read
+    CONTINUOUS_PAUSE : TIME := T#1S;    // Pause between two reads in the continuous mode
+    BANK_ALTERNATE : UINT := 0;         // Bank number 0: alternate reading over the banks (manual p. 144)
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[{region "Edge detection"}
+rtrigRead(CLK := io_stCommand.bRead);
+{endregion}
+
+{region "CONTINUOUS - toggle is a request only, reset by the PLC"}
+// Reader status of the previous call (one PLC cycle).
+bContinuousBlocked := io_stCommand.bStop
+                      OR NOT fbReader.q_stStatus.bCommunicationOk
+                      OR (fbReader.q_stStatus.eState = E_Keyence_SrxReadState.Fault);
+IF bContinuousBlocked THEN
+    io_stCommand.bContinuous := FALSE;
+END_IF
+
+tonContinuousPause(
+    IN := io_stCommand.bContinuous
+          AND (fbReader.q_stStatus.eState = E_Keyence_SrxReadState.Idle),
+    PT := CONTINUOUS_PAUSE);
+{endregion}
+
+{region "Code reader (FB_Keyence_SrxReader)"}
+bReadStart := rtrigRead.Q OR tonContinuousPause.Q;
+
+fbReader(
+    i_stProcessInput := i_stProcessInput,
+    i_bReadStart := bReadStart,
+    i_bReadStop := io_stCommand.bStop,
+    i_bErrorClear := io_stCommand.bErrorClear,
+    i_tReadTimeout := READ_TIMEOUT,
+    i_uiBankNumber := BANK_ALTERNATE);
+
+q_stProcessOutput := fbReader.q_stProcessOutput;
+q_stReaderStatus := fbReader.q_stStatus;
+{endregion}
+
+{region "HMI status (screen BarcodeTest)"}
+q_stHmiStatus.bCommunicationOk := fbReader.q_stStatus.bCommunicationOk;
+q_stHmiStatus.bReady := fbReader.q_stStatus.bReady;
+q_stHmiStatus.bReading := fbReader.q_stStatus.bReadActive;
+q_stHmiStatus.bReadOk := fbReader.q_stStatus.bReadOk;
+q_stHmiStatus.bReadFailed := fbReader.q_stStatus.bReadFailed;
+q_stHmiStatus.bTimeout := fbReader.q_stStatus.bTimeout;
+q_stHmiStatus.bError := fbReader.q_stStatus.bError;
+q_stHmiStatus.bContinuousActive := io_stCommand.bContinuous;
+
+q_stHmiStatus.bReadAvailable := fbReader.q_stStatus.bCommunicationOk
+                                AND (fbReader.q_stStatus.eState = E_Keyence_SrxReadState.Idle);
+
+q_stHmiStatus.sCode := fbReader.q_stStatus.sCode;
+q_stHmiStatus.uiReadResultCode := fbReader.q_stStatus.uiReadResultCode;
+q_stHmiStatus.uiGeneralErrorCode := fbReader.q_stStatus.uiGeneralErrorCode;
+q_stHmiStatus.uiMatchingLevel := fbReader.q_stStatus.uiMatchingLevel;
+q_stHmiStatus.udiReadTime_ms := TIME_TO_UDINT(fbReader.q_stStatus.tReadTime);
+q_stHmiStatus.udiReadCount := fbReader.q_stStatus.udiReadCount;
+q_stHmiStatus.udiReadOkCount := fbReader.q_stStatus.udiReadOkCount;
+q_stHmiStatus.wPnIoBoxState := fbReader.q_stStatus.wPnIoBoxState;
+
+IF NOT fbReader.q_stStatus.bCommunicationOk THEN
+    q_stHmiStatus.sState := 'NO COMMUNICATION';
+ELSE
+    CASE fbReader.q_stStatus.eState OF
+        E_Keyence_SrxReadState.Idle:
+            q_stHmiStatus.sState := 'IDLE';
+        E_Keyence_SrxReadState.Reading:
+            q_stHmiStatus.sState := 'READING';
+        E_Keyence_SrxReadState.Stopping:
+            q_stHmiStatus.sState := 'STOPPING';
+        E_Keyence_SrxReadState.ClearComplete:
+            q_stHmiStatus.sState := 'CLEARING';
+        E_Keyence_SrxReadState.Fault:
+            q_stHmiStatus.sState := 'FAULT';
+    ELSE
+        q_stHmiStatus.sState := 'UNKNOWN';
+    END_CASE
+END_IF
+{endregion}
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

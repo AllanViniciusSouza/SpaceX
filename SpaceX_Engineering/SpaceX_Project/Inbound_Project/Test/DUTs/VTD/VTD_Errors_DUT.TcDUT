@@ -3,11 +3,13 @@
   <DUT Name="VTD_Errors_DUT" Id="{c0746d6b-55bd-4e39-82ba-70f0395478de}">
     <Declaration><![CDATA[TYPE VTD_Errors_DUT :
 STRUCT
-	Error_Word_1:	UINT;
-	Error_Word_2:	UINT;
-	Error_Word_3:	UINT;
-	Error_Word_4:	UINT;
-	Error_Word_5:	UINT;
+	// Bit fields. WORD (was UINT, as in the Siemens source) so that the words can be
+	// passed to Set_Bit_F, whose VAR_IN_OUT Variavel is a WORD (same as Cnv_Errors_DUT).
+	Error_Word_1:	WORD;
+	Error_Word_2:	WORD;
+	Error_Word_3:	WORD;
+	Error_Word_4:	WORD;
+	Error_Word_5:	WORD;
 END_STRUCT
 END_TYPE
 ]]></Declaration>

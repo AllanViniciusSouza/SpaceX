@@ -161,6 +161,30 @@ IO_Safety.SEW_Safety_Reset := Control.SafetyReset;     // TwinSAFE alias Safety_
 IO_Safety.LOCK_Unlock_Request := Control.Gate_Lock.bUnlockRequest; // TwinSAFE alias LOCK_Unlock_Request (TEST ONLY)
 {endregion}
 
+{region "Barcode reader 1 - BCR1 (box barcode-reader1, Keyence SR-X300) process outputs"}
+IO_BarcodeReaders.BCR1_LATCH_ERROR_CLEAR := Control.BarcodeReader[1].stProcessOutput.byLatchErrorClear; // Slot 13 .7 Error Clear
+IO_BarcodeReaders.BCR1_OPERATION_REQUEST := Control.BarcodeReader[1].stProcessOutput.byOperationRequest; // Slot 14 .0 Read Request
+IO_BarcodeReaders.BCR1_COMPLETION_CLEAR := Control.BarcodeReader[1].stProcessOutput.byCompletionClear; // Slot 15 .0 Read Complete Clear
+IO_BarcodeReaders.BCR1_BANK_NUMBER := Control.BarcodeReader[1].stProcessOutput.uiBankNumber; // Slot 16 parameter bank number
+// BCR1_USER_DATA_SIZE / BCR1_USER_DATA (slot 17): preset data not used, not written.
+{endregion}
+
+{region "Barcode reader 2 - BCR2 (box barcode-reader2, Keyence SR-X300) process outputs"}
+IO_BarcodeReaders.BCR2_LATCH_ERROR_CLEAR := Control.BarcodeReader[2].stProcessOutput.byLatchErrorClear; // Slot 13 .7 Error Clear
+IO_BarcodeReaders.BCR2_OPERATION_REQUEST := Control.BarcodeReader[2].stProcessOutput.byOperationRequest; // Slot 14 .0 Read Request
+IO_BarcodeReaders.BCR2_COMPLETION_CLEAR := Control.BarcodeReader[2].stProcessOutput.byCompletionClear; // Slot 15 .0 Read Complete Clear
+IO_BarcodeReaders.BCR2_BANK_NUMBER := Control.BarcodeReader[2].stProcessOutput.uiBankNumber; // Slot 16 parameter bank number
+// BCR2_USER_DATA_SIZE / BCR2_USER_DATA (slot 17): preset data not used, not written.
+{endregion}
+
+{region "Barcode reader 3 - BCR3 (box barcode-reader3, Keyence SR-X300) process outputs"}
+IO_BarcodeReaders.BCR3_LATCH_ERROR_CLEAR := Control.BarcodeReader[3].stProcessOutput.byLatchErrorClear; // Slot 13 .7 Error Clear
+IO_BarcodeReaders.BCR3_OPERATION_REQUEST := Control.BarcodeReader[3].stProcessOutput.byOperationRequest; // Slot 14 .0 Read Request
+IO_BarcodeReaders.BCR3_COMPLETION_CLEAR := Control.BarcodeReader[3].stProcessOutput.byCompletionClear; // Slot 15 .0 Read Complete Clear
+IO_BarcodeReaders.BCR3_BANK_NUMBER := Control.BarcodeReader[3].stProcessOutput.uiBankNumber; // Slot 16 parameter bank number
+// BCR3_USER_DATA_SIZE / BCR3_USER_DATA (slot 17): preset data not used, not written.
+{endregion}
+
 Outputs := TRUE;
 ]]></ST>
     </Implementation>

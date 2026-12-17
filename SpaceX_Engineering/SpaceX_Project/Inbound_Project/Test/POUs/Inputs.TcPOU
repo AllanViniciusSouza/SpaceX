@@ -222,6 +222,90 @@ Control.LCnv[6].Safety_Stop_Cnrl.Inputs.DP_Extended := IO_RemoteModules.BUFFER_L
 Control.LCnv[6].Safety_Stop_Cnrl.Inputs.DP_Retracted := IO_RemoteModules.BUFFER_L6_SAFETY_STOPPER_LOWER_SENSOR;
 {endregion}
 
+{region "Barcode reader 1 - BCR1 (box barcode-reader1, Keyence SR-X300) process inputs"}
+Control.BarcodeReader[1].stProcessInput.wPnIoBoxState := IO_BarcodeReaders.BCR1_PnIoBoxState; // PROFINET box state (0 = no error)
+Control.BarcodeReader[1].stProcessInput.wPnIoBoxDiag := IO_BarcodeReaders.BCR1_PnIoBoxDiag; // PROFINET box diagnosis
+Control.BarcodeReader[1].stProcessInput.byHandshakeStatus := IO_BarcodeReaders.BCR1_HANDSHAKE_STATUS; // Slot 1 handshake / general error bits
+Control.BarcodeReader[1].stProcessInput.byBusyStatus := IO_BarcodeReaders.BCR1_BUSY_STATUS; // Slot 2 BUSY / READY bits
+Control.BarcodeReader[1].stProcessInput.byCompletionStatus := IO_BarcodeReaders.BCR1_COMPLETION_STATUS; // Slot 3 completion bits (.0 Read Complete)
+Control.BarcodeReader[1].stProcessInput.byErrorStatus := IO_BarcodeReaders.BCR1_ERROR_STATUS; // Slot 4 failure bits (.0 Read Failure)
+Control.BarcodeReader[1].stProcessInput.byTerminalStatus := IO_BarcodeReaders.BCR1_TERMINAL_STATUS; // Slot 5 IN / OUT terminals
+Control.BarcodeReader[1].stProcessInput.byUnstableStatus := IO_BarcodeReaders.BCR1_UNSTABLE_STATUS; // Slot 6 unstable read bits
+Control.BarcodeReader[1].stProcessInput.uiMatchingLevel := IO_BarcodeReaders.BCR1_MATCHING_LEVEL; // Slot 7 matching level
+Control.BarcodeReader[1].stProcessInput.uiGradeIso15415 := IO_BarcodeReaders.BCR1_GRADE_ISO15415; // Slot 7 ISO/IEC 15415 grade
+Control.BarcodeReader[1].stProcessInput.uiGradeAimDpm := IO_BarcodeReaders.BCR1_GRADE_AIM_DPM; // Slot 7 AIM DPM grade
+Control.BarcodeReader[1].stProcessInput.uiGradeIso15416 := IO_BarcodeReaders.BCR1_GRADE_ISO15416; // Slot 7 ISO/IEC 15416 grade
+Control.BarcodeReader[1].stProcessInput.uiReadResultCode := IO_BarcodeReaders.BCR1_READ_RESULT_CODE; // Slot 8 read result code
+Control.BarcodeReader[1].stProcessInput.uiPresetResultCode := IO_BarcodeReaders.BCR1_PRESET_RESULT_CODE; // Slot 8 preset result code
+Control.BarcodeReader[1].stProcessInput.uiRegisterPresetResultCode := IO_BarcodeReaders.BCR1_REGISTER_PRESET_RESULT_CODE; // Slot 8 register preset data result code
+Control.BarcodeReader[1].stProcessInput.uiTuneResultCode := IO_BarcodeReaders.BCR1_TUNE_RESULT_CODE; // Slot 8 tune result code
+Control.BarcodeReader[1].stProcessInput.uiBloadResultCode := IO_BarcodeReaders.BCR1_BLOAD_RESULT_CODE; // Slot 8 BLOAD result code
+Control.BarcodeReader[1].stProcessInput.uiExtRequestResultCode := IO_BarcodeReaders.BCR1_EXT_REQUEST_RESULT_CODE; // Slot 8 EXT. request result code
+Control.BarcodeReader[1].stProcessInput.uiGeneralErrorCode := IO_BarcodeReaders.BCR1_GENERAL_ERROR_CODE; // Slot 8 general error code
+Control.BarcodeReader[1].stProcessInput.uiSlaveId := IO_BarcodeReaders.BCR1_SLAVE_ID; // Slot 8 slave ID
+Control.BarcodeReader[1].stProcessInput.uiResultDataReadyCount := IO_BarcodeReaders.BCR1_RESULT_DATA_READY_COUNT; // Slot 9 result data ready count
+Control.BarcodeReader[1].stProcessInput.uiResultDataUpdateCount := IO_BarcodeReaders.BCR1_RESULT_DATA_UPDATE_COUNT; // Slot 9 result data update count
+Control.BarcodeReader[1].stProcessInput.uiTriggerInputCount := IO_BarcodeReaders.BCR1_TRIGGER_INPUT_COUNT; // Slot 9 trigger input count
+Control.BarcodeReader[1].stProcessInput.uiResultDataSize := IO_BarcodeReaders.BCR1_RESULT_DATA_SIZE; // Slot 9 result data size
+Control.BarcodeReader[1].stProcessInput.abyResultData := IO_BarcodeReaders.BCR1_RESULT_DATA; // Slot 9 result data (128 bytes)
+{endregion}
+
+{region "Barcode reader 2 - BCR2 (box barcode-reader2, Keyence SR-X300) process inputs"}
+Control.BarcodeReader[2].stProcessInput.wPnIoBoxState := IO_BarcodeReaders.BCR2_PnIoBoxState; // PROFINET box state (0 = no error)
+Control.BarcodeReader[2].stProcessInput.wPnIoBoxDiag := IO_BarcodeReaders.BCR2_PnIoBoxDiag; // PROFINET box diagnosis
+Control.BarcodeReader[2].stProcessInput.byHandshakeStatus := IO_BarcodeReaders.BCR2_HANDSHAKE_STATUS; // Slot 1 handshake / general error bits
+Control.BarcodeReader[2].stProcessInput.byBusyStatus := IO_BarcodeReaders.BCR2_BUSY_STATUS; // Slot 2 BUSY / READY bits
+Control.BarcodeReader[2].stProcessInput.byCompletionStatus := IO_BarcodeReaders.BCR2_COMPLETION_STATUS; // Slot 3 completion bits (.0 Read Complete)
+Control.BarcodeReader[2].stProcessInput.byErrorStatus := IO_BarcodeReaders.BCR2_ERROR_STATUS; // Slot 4 failure bits (.0 Read Failure)
+Control.BarcodeReader[2].stProcessInput.byTerminalStatus := IO_BarcodeReaders.BCR2_TERMINAL_STATUS; // Slot 5 IN / OUT terminals
+Control.BarcodeReader[2].stProcessInput.byUnstableStatus := IO_BarcodeReaders.BCR2_UNSTABLE_STATUS; // Slot 6 unstable read bits
+Control.BarcodeReader[2].stProcessInput.uiMatchingLevel := IO_BarcodeReaders.BCR2_MATCHING_LEVEL; // Slot 7 matching level
+Control.BarcodeReader[2].stProcessInput.uiGradeIso15415 := IO_BarcodeReaders.BCR2_GRADE_ISO15415; // Slot 7 ISO/IEC 15415 grade
+Control.BarcodeReader[2].stProcessInput.uiGradeAimDpm := IO_BarcodeReaders.BCR2_GRADE_AIM_DPM; // Slot 7 AIM DPM grade
+Control.BarcodeReader[2].stProcessInput.uiGradeIso15416 := IO_BarcodeReaders.BCR2_GRADE_ISO15416; // Slot 7 ISO/IEC 15416 grade
+Control.BarcodeReader[2].stProcessInput.uiReadResultCode := IO_BarcodeReaders.BCR2_READ_RESULT_CODE; // Slot 8 read result code
+Control.BarcodeReader[2].stProcessInput.uiPresetResultCode := IO_BarcodeReaders.BCR2_PRESET_RESULT_CODE; // Slot 8 preset result code
+Control.BarcodeReader[2].stProcessInput.uiRegisterPresetResultCode := IO_BarcodeReaders.BCR2_REGISTER_PRESET_RESULT_CODE; // Slot 8 register preset data result code
+Control.BarcodeReader[2].stProcessInput.uiTuneResultCode := IO_BarcodeReaders.BCR2_TUNE_RESULT_CODE; // Slot 8 tune result code
+Control.BarcodeReader[2].stProcessInput.uiBloadResultCode := IO_BarcodeReaders.BCR2_BLOAD_RESULT_CODE; // Slot 8 BLOAD result code
+Control.BarcodeReader[2].stProcessInput.uiExtRequestResultCode := IO_BarcodeReaders.BCR2_EXT_REQUEST_RESULT_CODE; // Slot 8 EXT. request result code
+Control.BarcodeReader[2].stProcessInput.uiGeneralErrorCode := IO_BarcodeReaders.BCR2_GENERAL_ERROR_CODE; // Slot 8 general error code
+Control.BarcodeReader[2].stProcessInput.uiSlaveId := IO_BarcodeReaders.BCR2_SLAVE_ID; // Slot 8 slave ID
+Control.BarcodeReader[2].stProcessInput.uiResultDataReadyCount := IO_BarcodeReaders.BCR2_RESULT_DATA_READY_COUNT; // Slot 9 result data ready count
+Control.BarcodeReader[2].stProcessInput.uiResultDataUpdateCount := IO_BarcodeReaders.BCR2_RESULT_DATA_UPDATE_COUNT; // Slot 9 result data update count
+Control.BarcodeReader[2].stProcessInput.uiTriggerInputCount := IO_BarcodeReaders.BCR2_TRIGGER_INPUT_COUNT; // Slot 9 trigger input count
+Control.BarcodeReader[2].stProcessInput.uiResultDataSize := IO_BarcodeReaders.BCR2_RESULT_DATA_SIZE; // Slot 9 result data size
+Control.BarcodeReader[2].stProcessInput.abyResultData := IO_BarcodeReaders.BCR2_RESULT_DATA; // Slot 9 result data (128 bytes)
+{endregion}
+
+{region "Barcode reader 3 - BCR3 (box barcode-reader3, Keyence SR-X300) process inputs"}
+Control.BarcodeReader[3].stProcessInput.wPnIoBoxState := IO_BarcodeReaders.BCR3_PnIoBoxState; // PROFINET box state (0 = no error)
+Control.BarcodeReader[3].stProcessInput.wPnIoBoxDiag := IO_BarcodeReaders.BCR3_PnIoBoxDiag; // PROFINET box diagnosis
+Control.BarcodeReader[3].stProcessInput.byHandshakeStatus := IO_BarcodeReaders.BCR3_HANDSHAKE_STATUS; // Slot 1 handshake / general error bits
+Control.BarcodeReader[3].stProcessInput.byBusyStatus := IO_BarcodeReaders.BCR3_BUSY_STATUS; // Slot 2 BUSY / READY bits
+Control.BarcodeReader[3].stProcessInput.byCompletionStatus := IO_BarcodeReaders.BCR3_COMPLETION_STATUS; // Slot 3 completion bits (.0 Read Complete)
+Control.BarcodeReader[3].stProcessInput.byErrorStatus := IO_BarcodeReaders.BCR3_ERROR_STATUS; // Slot 4 failure bits (.0 Read Failure)
+Control.BarcodeReader[3].stProcessInput.byTerminalStatus := IO_BarcodeReaders.BCR3_TERMINAL_STATUS; // Slot 5 IN / OUT terminals
+Control.BarcodeReader[3].stProcessInput.byUnstableStatus := IO_BarcodeReaders.BCR3_UNSTABLE_STATUS; // Slot 6 unstable read bits
+Control.BarcodeReader[3].stProcessInput.uiMatchingLevel := IO_BarcodeReaders.BCR3_MATCHING_LEVEL; // Slot 7 matching level
+Control.BarcodeReader[3].stProcessInput.uiGradeIso15415 := IO_BarcodeReaders.BCR3_GRADE_ISO15415; // Slot 7 ISO/IEC 15415 grade
+Control.BarcodeReader[3].stProcessInput.uiGradeAimDpm := IO_BarcodeReaders.BCR3_GRADE_AIM_DPM; // Slot 7 AIM DPM grade
+Control.BarcodeReader[3].stProcessInput.uiGradeIso15416 := IO_BarcodeReaders.BCR3_GRADE_ISO15416; // Slot 7 ISO/IEC 15416 grade
+Control.BarcodeReader[3].stProcessInput.uiReadResultCode := IO_BarcodeReaders.BCR3_READ_RESULT_CODE; // Slot 8 read result code
+Control.BarcodeReader[3].stProcessInput.uiPresetResultCode := IO_BarcodeReaders.BCR3_PRESET_RESULT_CODE; // Slot 8 preset result code
+Control.BarcodeReader[3].stProcessInput.uiRegisterPresetResultCode := IO_BarcodeReaders.BCR3_REGISTER_PRESET_RESULT_CODE; // Slot 8 register preset data result code
+Control.BarcodeReader[3].stProcessInput.uiTuneResultCode := IO_BarcodeReaders.BCR3_TUNE_RESULT_CODE; // Slot 8 tune result code
+Control.BarcodeReader[3].stProcessInput.uiBloadResultCode := IO_BarcodeReaders.BCR3_BLOAD_RESULT_CODE; // Slot 8 BLOAD result code
+Control.BarcodeReader[3].stProcessInput.uiExtRequestResultCode := IO_BarcodeReaders.BCR3_EXT_REQUEST_RESULT_CODE; // Slot 8 EXT. request result code
+Control.BarcodeReader[3].stProcessInput.uiGeneralErrorCode := IO_BarcodeReaders.BCR3_GENERAL_ERROR_CODE; // Slot 8 general error code
+Control.BarcodeReader[3].stProcessInput.uiSlaveId := IO_BarcodeReaders.BCR3_SLAVE_ID; // Slot 8 slave ID
+Control.BarcodeReader[3].stProcessInput.uiResultDataReadyCount := IO_BarcodeReaders.BCR3_RESULT_DATA_READY_COUNT; // Slot 9 result data ready count
+Control.BarcodeReader[3].stProcessInput.uiResultDataUpdateCount := IO_BarcodeReaders.BCR3_RESULT_DATA_UPDATE_COUNT; // Slot 9 result data update count
+Control.BarcodeReader[3].stProcessInput.uiTriggerInputCount := IO_BarcodeReaders.BCR3_TRIGGER_INPUT_COUNT; // Slot 9 trigger input count
+Control.BarcodeReader[3].stProcessInput.uiResultDataSize := IO_BarcodeReaders.BCR3_RESULT_DATA_SIZE; // Slot 9 result data size
+Control.BarcodeReader[3].stProcessInput.abyResultData := IO_BarcodeReaders.BCR3_RESULT_DATA; // Slot 9 result data (128 bytes)
+{endregion}
+
 Inputs := TRUE;
 ]]></ST>
     </Implementation>

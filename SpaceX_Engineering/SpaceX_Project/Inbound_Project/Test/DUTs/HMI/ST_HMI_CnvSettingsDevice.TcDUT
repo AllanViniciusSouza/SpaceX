@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_HMI_CnvSettingsDevice" Id="{a3468740-f669-4e2a-8a34-df395ae04449}">
+    <Declaration><![CDATA[// HMI <-> PLC: one column of the pop-up SETTINGS of the screen CNV (conveyor A or B).
+// Written by FB_CNV_SettingsHmi on OPEN / RELOAD; stSettings is edited on the pop-up.
+TYPE ST_HMI_CnvSettingsDevice :
+STRUCT
+    iDevice : INT := -1;                    // 0 = extractor, 1..6 = buffer L1..L6, -1 = none
+    sName : STRING(30);                     // Header of the column
+    bNotSelected : BOOL := TRUE;            // TRUE = no conveyor: inputs of the column deactivated, not saved
+    bNoSafetyStop : BOOL := TRUE;           // TRUE = Safety_stop_Timeout does not exist (extractor) or no conveyor
+    stSettings : Buffer_Cnv_Settings_DUT;   // Edit copy. Extractor: same fields of ECnv_Settings_DUT (no Safety_stop_Timeout)
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

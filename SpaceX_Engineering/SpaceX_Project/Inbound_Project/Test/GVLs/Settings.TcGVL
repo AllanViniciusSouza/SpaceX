@@ -1,8 +1,13 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <TcPlcObject Version="1.1.0.1">
   <GVL Name="Settings" Id="{9b82498a-e9a0-4bb6-a6fe-ce7c787e0820}">
-    <Declaration><![CDATA[{attribute 'qualified_only'}
-VAR_GLOBAL
+    <Declaration><![CDATA[// Production settings of the devices.
+// PERSISTENT since 2026-12-17: the single source of the device settings, edited in the pop-up
+// SETTINGS of the screens CNV and VTD (Carousel later). TwinCAT writes PERSISTENT data when
+// TwinCAT stops normally; after a power loss without UPS (or WritePersistentData) the changes
+// since the last normal stop are lost.
+{attribute 'qualified_only'}
+VAR_GLOBAL PERSISTENT
 	VTD:  VTD_Settings_DUT;
 	ECnv:  ECnv_Settings_DUT;
 	LCnv:  ARRAY[1..6] OF Buffer_Cnv_Settings_DUT;
@@ -13,6 +18,7 @@ VAR_GLOBAL
 	Chain_Cnv: Chain_Settings_DUT;
 // 	Shuttle_MQTT:  MQTT_Settings;
 	System:  System_Settings_DUT;
+	bMigratedFromTestSettings:  BOOL;	// TRUE = bench test values copied once (FC_Settings_MigrateFromTest)
 END_VAR]]></Declaration>
   </GVL>
 </TcPlcObject>

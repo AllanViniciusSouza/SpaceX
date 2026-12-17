@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_HMI_VtdSettingsEdit" Id="{079ea015-0f42-4705-9d9c-5abc96b94ba6}">
+    <Declaration><![CDATA[// HMI <-> PLC: pop-up SETTINGS of the screen VTD - edit copy of Settings.VTD
+// (GVL_HMI_VTD.stSettingsEdit). Written by FB_VTD_SettingsHmi.
+TYPE ST_HMI_VtdSettingsEdit :
+STRUCT
+    stSettings : VTD_Settings_DUT;   // Edit copy, written to Settings.VTD by SAVE
+    sMessage : STRING(120);          // Result of the last OPEN / RELOAD / SAVE
+    bMessageAlarm : BOOL;            // TRUE = the last SAVE was refused
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

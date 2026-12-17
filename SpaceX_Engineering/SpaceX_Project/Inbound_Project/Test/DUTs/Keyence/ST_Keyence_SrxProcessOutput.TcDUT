@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_Keyence_SrxProcessOutput" Id="{97738c23-0dc2-4258-b664-3432b87477ce}">
+    <Declaration><![CDATA[// Raw process outputs of one Keyence SR-X code reader on PROFINET (GSDML SR-X1H3H).
+// Source: manual SR-X UM N80BR ch. 17, p. 143-144 (memory map, output slots).
+// Written only by the owner of the reader (FB_Keyence_SrxReader through MAIN); sent by FC Outputs.
+// The User Data module (slot 17, preset data) is not used.
+TYPE ST_Keyence_SrxProcessOutput :
+STRUCT
+    byLatchErrorClear : BYTE;   // Slot 13: .1 Result Data Latch (data handshake only), .7 Error Clear (0 -> 1)
+    byOperationRequest : BYTE;  // Slot 14: .0 Read Request (1 read, 0 stop), .1 Preset, .2 Register Preset Data, .3 Tune, .4 BLOAD
+    byCompletionClear : BYTE;   // Slot 15: .0 Read Complete Clear, .1 Preset, .2 Register Preset Data, .3 Tune, .4 BLOAD, .7 EXT. Request
+    uiBankNumber : UINT;        // Slot 16: 1..16 = read / tune with this bank; other value = alternate reading
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

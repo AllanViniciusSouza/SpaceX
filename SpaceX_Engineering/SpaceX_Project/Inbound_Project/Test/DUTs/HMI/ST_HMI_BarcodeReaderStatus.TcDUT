@@ -1,0 +1,35 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_HMI_BarcodeReaderStatus" Id="{75256aba-fec9-46ac-ac03-675d28041554}">
+    <Declaration><![CDATA[// TEST ONLY - status of one code reader on the screen BarcodeTest. PLC -> HMI.
+// Written by FB_Barcode_ReaderTest (MAIN) into GVL_HMI_Barcode.astReaderStatus[n].
+TYPE ST_HMI_BarcodeReaderStatus :
+STRUCT
+    // Lamps
+    bCommunicationOk : BOOL;    // PROFINET connection OK (box state 0, reader READY or BUSY)
+    bReady : BOOL;              // Reader READY
+    bReading : BOOL;            // Read running
+    bReadOk : BOOL;             // Last read: code read
+    bReadFailed : BOOL;         // Last read: no code
+    bTimeout : BOOL;            // Last read stopped by the read timeout
+    bError : BOOL;              // Reader block in fault, General Error or Buffer Overflow
+    bContinuousActive : BOOL;   // CONTINUOUS on
+
+    // Button availability
+    bReadAvailable : BOOL;      // READ can be used now
+
+    // Values
+    sState : STRING(20);        // State of the read sequence, for the display
+    sCode : STRING(128);        // Last code read
+    uiReadResultCode : UINT;    // 0 OK, 201 read error, 202 compare error (manual p. 144)
+    uiGeneralErrorCode : UINT;  // General Error Code of the reader
+    uiMatchingLevel : UINT;     // Matching level of the last read, 0..100
+    udiReadTime_ms : UDINT;     // Duration of the last read
+    udiReadCount : UDINT;       // Reads since PLC start (OK + failed)
+    udiReadOkCount : UDINT;     // Reads with a code since PLC start
+    wPnIoBoxState : WORD;       // PROFINET box state, raw (0 = no error)
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>
