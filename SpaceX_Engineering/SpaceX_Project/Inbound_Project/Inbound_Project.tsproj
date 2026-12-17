@@ -893,7 +893,7 @@
 		</System>
 		<Plc>
 			<Project GUID="{9FC4491B-0E85-4425-B370-092DAE68032D}" Name="Test" PrjFilePath="Test\Test.plcproj" TmcFilePath="Test\Test.tmc" ReloadTmc="true" AmsPort="851" FileArchiveSettings="#x000e" SymbolicMapping="true">
-				<Instance Id="#x08502000" TcSmClass="TComPlcObjDef" KeepUnrestoredLinks="2" TmcHash="{9E0DB4D5-DF53-ABB9-9293-B41B247FC32D}" TmcPath="Test\Test.tmc">
+				<Instance Id="#x08502000" TcSmClass="TComPlcObjDef" KeepUnrestoredLinks="2" TmcHash="{49D97618-7D29-179E-D08B-4FA8AE336DCB}" TmcPath="Test\Test.tmc">
 					<Name>Test Instance</Name>
 					<CLSID ClassFactory="TcPlc30">{08500001-0000-0000-F000-000000000064}</CLSID>
 					<Vars VarGrpType="2" AreaNo="1">
@@ -905,22 +905,17 @@
 						</Var>
 						<Var>
 							<Name>IO_Cards._50K50_BEACON_INDICATOR_RED</Name>
-							<Comment><![CDATA[ DO-01 CH02 | Wire 26.02 | Relay 26CR2]]></Comment>
-							<Type>BOOL</Type>
-						</Var>
-						<Var>
-							<Name>IO_Cards._50K50_BEACON_INDICATOR_YELLOW</Name>
-							<Comment><![CDATA[ DO-01 CH03 | Wire 26.03 | Relay 26CR3]]></Comment>
-							<Type>BOOL</Type>
-						</Var>
-						<Var>
-							<Name>IO_Cards._50K50_BEACON_INDICATOR_GREEN</Name>
 							<Comment><![CDATA[ DO-01 CH04 | Wire 26.04 | Relay 26CR4]]></Comment>
 							<Type>BOOL</Type>
 						</Var>
 						<Var>
+							<Name>IO_Cards._50K50_BEACON_INDICATOR_GREEN</Name>
+							<Comment><![CDATA[ DO-01 CH02 | Wire 26.02 | Relay 26CR2]]></Comment>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
 							<Name>IO_Cards._50K50_BEACON_BUZZER</Name>
-							<Comment><![CDATA[ DO-01 CH05 | Wire 26.05 | Relay 26CR5]]></Comment>
+							<Comment><![CDATA[ DO-01 CH03 | Wire 26.03 | Relay 26CR3]]></Comment>
 							<Type>BOOL</Type>
 						</Var>
 						<Var>
@@ -1251,6 +1246,21 @@
 							<Type>BOOL</Type>
 						</Var>
 						<Var>
+							<Name>IO_RemoteModules._44SD1_M3_OUTPUT_BYTE_1</Name>
+							<Comment><![CDATA[ LOCK > Module 3 > Outputs > Output Byte 1 | .0 LM_O_CL non-safe unlock (with the safe bit), .6 ACK_ER, .7 ACK_G (not used)]]></Comment>
+							<Type>USINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._44SD1_M4_OUTPUT_BYTE_1</Name>
+							<Comment><![CDATA[ LOCK > Module 4 > Outputs > Output Byte 1 | CKS2 key reader: reserved (teach-in bit SM_O_Jx), not written]]></Comment>
+							<Type>USINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._44SD1_M5_OUTPUT_BYTE_1</Name>
+							<Comment><![CDATA[ LOCK > Module 5 > Outputs > Output Byte 1 | .0 O_H1 E-stop lamp, .1 O_H2 button 1, .2 O_H3 button 2, .3-.5 flashing]]></Comment>
+							<Type>USINT</Type>
+						</Var>
+						<Var>
 							<Name>IO_RemoteModules.Animation1_1</Name>
 							<Comment><![CDATA[TURCK]]></Comment>
 							<Type>BYTE</Type>
@@ -1269,6 +1279,11 @@
 						</Var>
 						<Var>
 							<Name>IO_Safety.SEW_Safety_Reset</Name>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>IO_Safety.LOCK_Unlock_Request</Name>
+							<Comment><![CDATA[ MGB2 44SD1 unlock request -> TwinSAFE alias LOCK_Unlock_Request (TEST ONLY). Written by Outputs.]]></Comment>
 							<Type>BOOL</Type>
 						</Var>
 						<Var>
@@ -1310,6 +1325,411 @@
 							<Name>IO_VFDs.VTD_PO_08</Name>
 							<Comment><![CDATA[ PO 8, 16#6002:08 - Target position low word]]></Comment>
 							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.ECnv_PO_01</Name>
+							<Comment><![CDATA[ PO 1, 16#6000:01 - Control word]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.ECnv_PO_02</Name>
+							<Comment><![CDATA[ PO 2, 16#6000:02 - Setpoint speed]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.ECnv_PO_03</Name>
+							<Comment><![CDATA[ PO 3, 16#6000:03 - Acceleration]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.ECnv_PO_04</Name>
+							<Comment><![CDATA[ PO 4, 16#6000:04 - Deceleration]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.ECnv_PO_05</Name>
+							<Comment><![CDATA[ PO 5, 16#6000:05 - Digital outputs]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv1_PO_01</Name>
+							<Comment><![CDATA[ PO 1, 16#6000:01 - Control word]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv1_PO_02</Name>
+							<Comment><![CDATA[ PO 2, 16#6000:02 - Setpoint speed]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv1_PO_03</Name>
+							<Comment><![CDATA[ PO 3, 16#6000:03 - Acceleration]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv1_PO_04</Name>
+							<Comment><![CDATA[ PO 4, 16#6000:04 - Deceleration]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv1_PO_05</Name>
+							<Comment><![CDATA[ PO 5, 16#6000:05 - Digital outputs]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv2_PO_01</Name>
+							<Comment><![CDATA[ PO 1, 16#6000:01 - Control word]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv2_PO_02</Name>
+							<Comment><![CDATA[ PO 2, 16#6000:02 - Setpoint speed]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv2_PO_03</Name>
+							<Comment><![CDATA[ PO 3, 16#6000:03 - Acceleration]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv2_PO_04</Name>
+							<Comment><![CDATA[ PO 4, 16#6000:04 - Deceleration]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv2_PO_05</Name>
+							<Comment><![CDATA[ PO 5, 16#6000:05 - Digital outputs]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv3_PO_01</Name>
+							<Comment><![CDATA[ PO 1, 16#6000:01 - Control word]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv3_PO_02</Name>
+							<Comment><![CDATA[ PO 2, 16#6000:02 - Setpoint speed]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv3_PO_03</Name>
+							<Comment><![CDATA[ PO 3, 16#6000:03 - Acceleration]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv3_PO_04</Name>
+							<Comment><![CDATA[ PO 4, 16#6000:04 - Deceleration]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv3_PO_05</Name>
+							<Comment><![CDATA[ PO 5, 16#6000:05 - Digital outputs]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv4_PO_01</Name>
+							<Comment><![CDATA[ PO 1, 16#6000:01 - Control word]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv4_PO_02</Name>
+							<Comment><![CDATA[ PO 2, 16#6000:02 - Setpoint speed]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv4_PO_03</Name>
+							<Comment><![CDATA[ PO 3, 16#6000:03 - Acceleration]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv4_PO_04</Name>
+							<Comment><![CDATA[ PO 4, 16#6000:04 - Deceleration]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv4_PO_05</Name>
+							<Comment><![CDATA[ PO 5, 16#6000:05 - Digital outputs]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv5_PO_01</Name>
+							<Comment><![CDATA[ PO 1, 16#6000:01 - Control word]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv5_PO_02</Name>
+							<Comment><![CDATA[ PO 2, 16#6000:02 - Setpoint speed]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv5_PO_03</Name>
+							<Comment><![CDATA[ PO 3, 16#6000:03 - Acceleration]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv5_PO_04</Name>
+							<Comment><![CDATA[ PO 4, 16#6000:04 - Deceleration]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv5_PO_05</Name>
+							<Comment><![CDATA[ PO 5, 16#6000:05 - Digital outputs]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv6_PO_01</Name>
+							<Comment><![CDATA[ PO 1, 16#6000:01 - Control word]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv6_PO_02</Name>
+							<Comment><![CDATA[ PO 2, 16#6000:02 - Setpoint speed]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv6_PO_03</Name>
+							<Comment><![CDATA[ PO 3, 16#6000:03 - Acceleration]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv6_PO_04</Name>
+							<Comment><![CDATA[ PO 4, 16#6000:04 - Deceleration]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv6_PO_05</Name>
+							<Comment><![CDATA[ PO 5, 16#6000:05 - Digital outputs]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller1_PO_01</Name>
+							<Comment><![CDATA[ PO 1, 16#6000:01 - Control word]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller1_PO_02</Name>
+							<Comment><![CDATA[ PO 2, 16#6000:02 - Setpoint speed]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller1_PO_03</Name>
+							<Comment><![CDATA[ PO 3, 16#6000:03 - Acceleration]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller1_PO_04</Name>
+							<Comment><![CDATA[ PO 4, 16#6000:04 - Deceleration]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller1_PO_05</Name>
+							<Comment><![CDATA[ PO 5, 16#6000:05 - Digital outputs]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller2_PO_01</Name>
+							<Comment><![CDATA[ PO 1, 16#6000:01 - Control word]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller2_PO_02</Name>
+							<Comment><![CDATA[ PO 2, 16#6000:02 - Setpoint speed]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller2_PO_03</Name>
+							<Comment><![CDATA[ PO 3, 16#6000:03 - Acceleration]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller2_PO_04</Name>
+							<Comment><![CDATA[ PO 4, 16#6000:04 - Deceleration]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller2_PO_05</Name>
+							<Comment><![CDATA[ PO 5, 16#6000:05 - Digital outputs]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller3_PO_01</Name>
+							<Comment><![CDATA[ PO 1, 16#6000:01 - Control word]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller3_PO_02</Name>
+							<Comment><![CDATA[ PO 2, 16#6000:02 - Setpoint speed]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller3_PO_03</Name>
+							<Comment><![CDATA[ PO 3, 16#6000:03 - Acceleration]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller3_PO_04</Name>
+							<Comment><![CDATA[ PO 4, 16#6000:04 - Deceleration]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller3_PO_05</Name>
+							<Comment><![CDATA[ PO 5, 16#6000:05 - Digital outputs]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller4_PO_01</Name>
+							<Comment><![CDATA[ PO 1, 16#6000:01 - Control word]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller4_PO_02</Name>
+							<Comment><![CDATA[ PO 2, 16#6000:02 - Setpoint speed]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller4_PO_03</Name>
+							<Comment><![CDATA[ PO 3, 16#6000:03 - Acceleration]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller4_PO_04</Name>
+							<Comment><![CDATA[ PO 4, 16#6000:04 - Deceleration]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller4_PO_05</Name>
+							<Comment><![CDATA[ PO 5, 16#6000:05 - Digital outputs]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller5_PO_01</Name>
+							<Comment><![CDATA[ PO 1, 16#6000:01 - Control word]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller5_PO_02</Name>
+							<Comment><![CDATA[ PO 2, 16#6000:02 - Setpoint speed]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller5_PO_03</Name>
+							<Comment><![CDATA[ PO 3, 16#6000:03 - Acceleration]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller5_PO_04</Name>
+							<Comment><![CDATA[ PO 4, 16#6000:04 - Deceleration]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller5_PO_05</Name>
+							<Comment><![CDATA[ PO 5, 16#6000:05 - Digital outputs]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.TBCnv_PO_01</Name>
+							<Comment><![CDATA[ PO 1, 16#6000:01 - Control word]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.TBCnv_PO_02</Name>
+							<Comment><![CDATA[ PO 2, 16#6000:02 - Setpoint speed]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.TBCnv_PO_03</Name>
+							<Comment><![CDATA[ PO 3, 16#6000:03 - Acceleration]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.TBCnv_PO_04</Name>
+							<Comment><![CDATA[ PO 4, 16#6000:04 - Deceleration]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.TBCnv_PO_05</Name>
+							<Comment><![CDATA[ PO 5, 16#6000:05 - Digital outputs]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Chain_PO_01</Name>
+							<Comment><![CDATA[ PO 1, 16#6000:01 - Control word]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Chain_PO_02</Name>
+							<Comment><![CDATA[ PO 2, 16#6000:02 - Setpoint speed]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Chain_PO_03</Name>
+							<Comment><![CDATA[ PO 3, 16#6000:03 - Acceleration]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Chain_PO_04</Name>
+							<Comment><![CDATA[ PO 4, 16#6000:04 - Deceleration]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Chain_PO_05</Name>
+							<Comment><![CDATA[ PO 5, 16#6000:05 - Digital outputs]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.PopUp1_Transfer_PO_01</Name>
+							<Comment><![CDATA[ PO 1, 16#6000:01 - Control word]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.PopUp1_Transfer_PO_02</Name>
+							<Comment><![CDATA[ PO 2, 16#6000:02 - Setpoint speed]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.PopUp1_Transfer_PO_03</Name>
+							<Comment><![CDATA[ PO 3, 16#6000:03 - Acceleration]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.PopUp1_Transfer_PO_04</Name>
+							<Comment><![CDATA[ PO 4, 16#6000:04 - Deceleration]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.PopUp1_Transfer_PO_05</Name>
+							<Comment><![CDATA[ PO 5, 16#6000:05 - Digital outputs]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.PopUp2_Transfer_PO_01</Name>
+							<Comment><![CDATA[ PO 1, 16#6000:01 - Control word]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.PopUp2_Transfer_PO_02</Name>
+							<Comment><![CDATA[ PO 2, 16#6000:02 - Setpoint speed]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.PopUp2_Transfer_PO_03</Name>
+							<Comment><![CDATA[ PO 3, 16#6000:03 - Acceleration]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.PopUp2_Transfer_PO_04</Name>
+							<Comment><![CDATA[ PO 4, 16#6000:04 - Deceleration]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.PopUp2_Transfer_PO_05</Name>
+							<Comment><![CDATA[ PO 5, 16#6000:05 - Digital outputs]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_Cards._50K50_BEACON_INDICATOR_BLUE</Name>
+							<Comment><![CDATA[ DO-01 CH05 | Wire 26.05 | Relay 26CR5]]></Comment>
+							<Type>BOOL</Type>
 						</Var>
 					</Vars>
 					<Vars VarGrpType="1">
@@ -2362,9 +2782,44 @@ FDI-01 (EL1918) - SAFETY INPUTS 23.0-6]]></Comment>
 							<Type>UINT</Type>
 						</Var>
 						<Var>
-							<Name>IO_VFDs.VTD_WcState</Name>
-							<Comment><![CDATA[ VTD > WcState > WcState (TRUE = data invalid)]]></Comment>
+							<Name>IO_RemoteModules._44SD1_M2_INPUT_BYTE_1</Name>
+							<Comment><![CDATA[ LOCK > Module 2 > Inputs > Input Byte 1 | .0 D_RUN, .1 E_ML1, .2 E_ML2, .5 E_SYS, .7 E_G]]></Comment>
+							<Type>USINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._44SD1_M2_INPUT_BYTE_2</Name>
+							<Comment><![CDATA[ LOCK > Module 2 > Inputs > Input Byte 2 | MBM error code (manual ch. 12)]]></Comment>
+							<Type>USINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._44SD1_M3_INPUT_BYTE_1</Name>
+							<Comment><![CDATA[ LOCK > Module 3 > Inputs > Input Byte 1 | .0 D_RUN, .1 I_SK, .2 I_UK, .4 E_SM1, .5 E_SM2, .6 E_ER, .7 E_G]]></Comment>
+							<Type>USINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._44SD1_M3_INPUT_BYTE_2</Name>
+							<Comment><![CDATA[ LOCK > Module 3 > Inputs > Input Byte 2 | .0 I_OD door closed, .1 I_OT bolt inserted, .2 I_OL locked]]></Comment>
+							<Type>USINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._44SD1_M4_INPUT_BYTE_1</Name>
+							<Comment><![CDATA[ LOCK > Module 4 > Inputs > Input Byte 1 | CKS2 key reader: reserved, bit map not confirmed]]></Comment>
+							<Type>USINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._44SD1_M5_INPUT_BYTE_1</Name>
+							<Comment><![CDATA[ LOCK > Module 5 > Inputs > Input Byte 1 | .0 I_S1 E-stop status, .1 I_S2 white button 1, .2 I_S3 white button 2, .5 E_S1]]></Comment>
+							<Type>USINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._44SD1_WcState</Name>
+							<Comment><![CDATA[ LOCK > WcState > WcState (TRUE = data invalid)]]></Comment>
 							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._44SD1_EcState</Name>
+							<Comment><![CDATA[ LOCK > InfoData > State (8 = OP)]]></Comment>
+							<Type>UINT</Type>
 						</Var>
 						<Var>
 							<Name>IO_VFDs.VTD_PI_01</Name>
@@ -2407,8 +2862,573 @@ FDI-01 (EL1918) - SAFETY INPUTS 23.0-6]]></Comment>
 							<Type>UINT</Type>
 						</Var>
 						<Var>
+							<Name>IO_VFDs.VTD_WcState</Name>
+							<Comment><![CDATA[ VTD > WcState > WcState (TRUE = data invalid)]]></Comment>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.ECnv_WcState</Name>
+							<Comment><![CDATA[ WcState (TRUE = data invalid)]]></Comment>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
 							<Name>IO_VFDs.VTD_EcState</Name>
 							<Comment><![CDATA[ VTD > InfoData > State (8 = OP)]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.ECnv_PI_01</Name>
+							<Comment><![CDATA[ PI 1, 16#7000:01 - Status word]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.ECnv_PI_02</Name>
+							<Comment><![CDATA[ PI 2, 16#7000:02 - Actual speed]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.ECnv_PI_03</Name>
+							<Comment><![CDATA[ PI 3, 16#7000:03 - Fault/subfault]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.ECnv_PI_04</Name>
+							<Comment><![CDATA[ PI 4, 16#7000:04 - Torque]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.ECnv_PI_05</Name>
+							<Comment><![CDATA[ PI 5, 16#7000:05 - Digital inputs]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.ECnv_EcState</Name>
+							<Comment><![CDATA[ InfoData.State (8 = OP)]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv1_PI_01</Name>
+							<Comment><![CDATA[ PI 1, 16#7000:01 - Status word]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv1_PI_02</Name>
+							<Comment><![CDATA[ PI 2, 16#7000:02 - Actual speed]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv1_PI_03</Name>
+							<Comment><![CDATA[ PI 3, 16#7000:03 - Fault/subfault]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv1_PI_04</Name>
+							<Comment><![CDATA[ PI 4, 16#7000:04 - Torque]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv1_PI_05</Name>
+							<Comment><![CDATA[ PI 5, 16#7000:05 - Digital inputs]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv1_WcState</Name>
+							<Comment><![CDATA[ WcState (TRUE = data invalid)]]></Comment>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv2_WcState</Name>
+							<Comment><![CDATA[ WcState (TRUE = data invalid)]]></Comment>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv1_EcState</Name>
+							<Comment><![CDATA[ InfoData.State (8 = OP)]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv2_PI_01</Name>
+							<Comment><![CDATA[ PI 1, 16#7000:01 - Status word]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv2_PI_02</Name>
+							<Comment><![CDATA[ PI 2, 16#7000:02 - Actual speed]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv2_PI_03</Name>
+							<Comment><![CDATA[ PI 3, 16#7000:03 - Fault/subfault]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv2_PI_04</Name>
+							<Comment><![CDATA[ PI 4, 16#7000:04 - Torque]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv2_PI_05</Name>
+							<Comment><![CDATA[ PI 5, 16#7000:05 - Digital inputs]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv2_EcState</Name>
+							<Comment><![CDATA[ InfoData.State (8 = OP)]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv3_PI_01</Name>
+							<Comment><![CDATA[ PI 1, 16#7000:01 - Status word]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv3_PI_02</Name>
+							<Comment><![CDATA[ PI 2, 16#7000:02 - Actual speed]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv3_PI_03</Name>
+							<Comment><![CDATA[ PI 3, 16#7000:03 - Fault/subfault]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv3_PI_04</Name>
+							<Comment><![CDATA[ PI 4, 16#7000:04 - Torque]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv3_PI_05</Name>
+							<Comment><![CDATA[ PI 5, 16#7000:05 - Digital inputs]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv3_WcState</Name>
+							<Comment><![CDATA[ WcState (TRUE = data invalid)]]></Comment>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv4_WcState</Name>
+							<Comment><![CDATA[ WcState (TRUE = data invalid)]]></Comment>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv3_EcState</Name>
+							<Comment><![CDATA[ InfoData.State (8 = OP)]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv4_PI_01</Name>
+							<Comment><![CDATA[ PI 1, 16#7000:01 - Status word]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv4_PI_02</Name>
+							<Comment><![CDATA[ PI 2, 16#7000:02 - Actual speed]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv4_PI_03</Name>
+							<Comment><![CDATA[ PI 3, 16#7000:03 - Fault/subfault]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv4_PI_04</Name>
+							<Comment><![CDATA[ PI 4, 16#7000:04 - Torque]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv4_PI_05</Name>
+							<Comment><![CDATA[ PI 5, 16#7000:05 - Digital inputs]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv4_EcState</Name>
+							<Comment><![CDATA[ InfoData.State (8 = OP)]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv5_PI_01</Name>
+							<Comment><![CDATA[ PI 1, 16#7000:01 - Status word]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv5_PI_02</Name>
+							<Comment><![CDATA[ PI 2, 16#7000:02 - Actual speed]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv5_PI_03</Name>
+							<Comment><![CDATA[ PI 3, 16#7000:03 - Fault/subfault]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv5_PI_04</Name>
+							<Comment><![CDATA[ PI 4, 16#7000:04 - Torque]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv5_PI_05</Name>
+							<Comment><![CDATA[ PI 5, 16#7000:05 - Digital inputs]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv5_WcState</Name>
+							<Comment><![CDATA[ WcState (TRUE = data invalid)]]></Comment>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv6_WcState</Name>
+							<Comment><![CDATA[ WcState (TRUE = data invalid)]]></Comment>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv5_EcState</Name>
+							<Comment><![CDATA[ InfoData.State (8 = OP)]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv6_PI_01</Name>
+							<Comment><![CDATA[ PI 1, 16#7000:01 - Status word]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv6_PI_02</Name>
+							<Comment><![CDATA[ PI 2, 16#7000:02 - Actual speed]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv6_PI_03</Name>
+							<Comment><![CDATA[ PI 3, 16#7000:03 - Fault/subfault]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv6_PI_04</Name>
+							<Comment><![CDATA[ PI 4, 16#7000:04 - Torque]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv6_PI_05</Name>
+							<Comment><![CDATA[ PI 5, 16#7000:05 - Digital inputs]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.LCnv6_EcState</Name>
+							<Comment><![CDATA[ InfoData.State (8 = OP)]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller1_PI_01</Name>
+							<Comment><![CDATA[ PI 1, 16#7000:01 - Status word]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller1_PI_02</Name>
+							<Comment><![CDATA[ PI 2, 16#7000:02 - Actual speed]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller1_PI_03</Name>
+							<Comment><![CDATA[ PI 3, 16#7000:03 - Fault/subfault]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller1_PI_04</Name>
+							<Comment><![CDATA[ PI 4, 16#7000:04 - Torque]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller1_PI_05</Name>
+							<Comment><![CDATA[ PI 5, 16#7000:05 - Digital inputs]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller1_WcState</Name>
+							<Comment><![CDATA[ WcState (TRUE = data invalid)]]></Comment>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller2_WcState</Name>
+							<Comment><![CDATA[ WcState (TRUE = data invalid)]]></Comment>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller1_EcState</Name>
+							<Comment><![CDATA[ InfoData.State (8 = OP)]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller2_PI_01</Name>
+							<Comment><![CDATA[ PI 1, 16#7000:01 - Status word]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller2_PI_02</Name>
+							<Comment><![CDATA[ PI 2, 16#7000:02 - Actual speed]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller2_PI_03</Name>
+							<Comment><![CDATA[ PI 3, 16#7000:03 - Fault/subfault]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller2_PI_04</Name>
+							<Comment><![CDATA[ PI 4, 16#7000:04 - Torque]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller2_PI_05</Name>
+							<Comment><![CDATA[ PI 5, 16#7000:05 - Digital inputs]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller2_EcState</Name>
+							<Comment><![CDATA[ InfoData.State (8 = OP)]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller3_PI_01</Name>
+							<Comment><![CDATA[ PI 1, 16#7000:01 - Status word]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller3_PI_02</Name>
+							<Comment><![CDATA[ PI 2, 16#7000:02 - Actual speed]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller3_PI_03</Name>
+							<Comment><![CDATA[ PI 3, 16#7000:03 - Fault/subfault]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller3_PI_04</Name>
+							<Comment><![CDATA[ PI 4, 16#7000:04 - Torque]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller3_PI_05</Name>
+							<Comment><![CDATA[ PI 5, 16#7000:05 - Digital inputs]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller3_WcState</Name>
+							<Comment><![CDATA[ WcState (TRUE = data invalid)]]></Comment>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller4_WcState</Name>
+							<Comment><![CDATA[ WcState (TRUE = data invalid)]]></Comment>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller3_EcState</Name>
+							<Comment><![CDATA[ InfoData.State (8 = OP)]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller4_PI_01</Name>
+							<Comment><![CDATA[ PI 1, 16#7000:01 - Status word]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller4_PI_02</Name>
+							<Comment><![CDATA[ PI 2, 16#7000:02 - Actual speed]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller4_PI_03</Name>
+							<Comment><![CDATA[ PI 3, 16#7000:03 - Fault/subfault]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller4_PI_04</Name>
+							<Comment><![CDATA[ PI 4, 16#7000:04 - Torque]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller4_PI_05</Name>
+							<Comment><![CDATA[ PI 5, 16#7000:05 - Digital inputs]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller4_EcState</Name>
+							<Comment><![CDATA[ InfoData.State (8 = OP)]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller5_PI_01</Name>
+							<Comment><![CDATA[ PI 1, 16#7000:01 - Status word]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller5_PI_02</Name>
+							<Comment><![CDATA[ PI 2, 16#7000:02 - Actual speed]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller5_PI_03</Name>
+							<Comment><![CDATA[ PI 3, 16#7000:03 - Fault/subfault]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller5_PI_04</Name>
+							<Comment><![CDATA[ PI 4, 16#7000:04 - Torque]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller5_PI_05</Name>
+							<Comment><![CDATA[ PI 5, 16#7000:05 - Digital inputs]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller5_WcState</Name>
+							<Comment><![CDATA[ WcState (TRUE = data invalid)]]></Comment>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.TBCnv_WcState</Name>
+							<Comment><![CDATA[ WcState (TRUE = data invalid)]]></Comment>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Roller5_EcState</Name>
+							<Comment><![CDATA[ InfoData.State (8 = OP)]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.TBCnv_PI_01</Name>
+							<Comment><![CDATA[ PI 1, 16#7000:01 - Status word]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.TBCnv_PI_02</Name>
+							<Comment><![CDATA[ PI 2, 16#7000:02 - Actual speed]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.TBCnv_PI_03</Name>
+							<Comment><![CDATA[ PI 3, 16#7000:03 - Fault/subfault]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.TBCnv_PI_04</Name>
+							<Comment><![CDATA[ PI 4, 16#7000:04 - Torque]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.TBCnv_PI_05</Name>
+							<Comment><![CDATA[ PI 5, 16#7000:05 - Digital inputs]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.TBCnv_EcState</Name>
+							<Comment><![CDATA[ InfoData.State (8 = OP)]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Chain_PI_01</Name>
+							<Comment><![CDATA[ PI 1, 16#7000:01 - Status word]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Chain_PI_02</Name>
+							<Comment><![CDATA[ PI 2, 16#7000:02 - Actual speed]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Chain_PI_03</Name>
+							<Comment><![CDATA[ PI 3, 16#7000:03 - Fault/subfault]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Chain_PI_04</Name>
+							<Comment><![CDATA[ PI 4, 16#7000:04 - Torque]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Chain_PI_05</Name>
+							<Comment><![CDATA[ PI 5, 16#7000:05 - Digital inputs]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Chain_WcState</Name>
+							<Comment><![CDATA[ WcState (TRUE = data invalid)]]></Comment>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.PopUp1_Transfer_WcState</Name>
+							<Comment><![CDATA[ WcState (TRUE = data invalid)]]></Comment>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.Chain_EcState</Name>
+							<Comment><![CDATA[ InfoData.State (8 = OP)]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.PopUp1_Transfer_PI_01</Name>
+							<Comment><![CDATA[ PI 1, 16#7000:01 - Status word]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.PopUp1_Transfer_PI_02</Name>
+							<Comment><![CDATA[ PI 2, 16#7000:02 - Actual speed]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.PopUp1_Transfer_PI_03</Name>
+							<Comment><![CDATA[ PI 3, 16#7000:03 - Fault/subfault]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.PopUp1_Transfer_PI_04</Name>
+							<Comment><![CDATA[ PI 4, 16#7000:04 - Torque]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.PopUp1_Transfer_PI_05</Name>
+							<Comment><![CDATA[ PI 5, 16#7000:05 - Digital inputs]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.PopUp1_Transfer_EcState</Name>
+							<Comment><![CDATA[ InfoData.State (8 = OP)]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.PopUp2_Transfer_PI_01</Name>
+							<Comment><![CDATA[ PI 1, 16#7000:01 - Status word]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.PopUp2_Transfer_PI_02</Name>
+							<Comment><![CDATA[ PI 2, 16#7000:02 - Actual speed]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.PopUp2_Transfer_PI_03</Name>
+							<Comment><![CDATA[ PI 3, 16#7000:03 - Fault/subfault]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.PopUp2_Transfer_PI_04</Name>
+							<Comment><![CDATA[ PI 4, 16#7000:04 - Torque]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.PopUp2_Transfer_PI_05</Name>
+							<Comment><![CDATA[ PI 5, 16#7000:05 - Digital inputs]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.PopUp2_Transfer_WcState</Name>
+							<Comment><![CDATA[ WcState (TRUE = data invalid)]]></Comment>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>IO_VFDs.PopUp2_Transfer_EcState</Name>
+							<Comment><![CDATA[ InfoData.State (8 = OP)]]></Comment>
 							<Type>UINT</Type>
 						</Var>
 					</Vars>
@@ -2499,83 +3519,99 @@ FDI-01 (EL1918) - SAFETY INPUTS 23.0-6]]></Comment>
 							<SyncMan>001002000000010004000000000000000200001000010000</SyncMan>
 							<Fmmu>0000000000000000001000010100000002000000000000000000000000000000</Fmmu>
 							<Pdo Name="Channel 1" Index="#x1a00" Flags="#x0011" SyncMan="0">
-								<Entry Name="Input" Index="#x6000" Sub="#x01">
+								<Entry Name="IO_Cards.REDUNDANCY_OK_8PS1" Index="#x6000" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DI-01 CH01 | Wire 24.01 | 8RS1 redundancy OK]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 2" Index="#x1a01" Flags="#x0011" SyncMan="0">
-								<Entry Name="Input" Index="#x6010" Sub="#x01">
+								<Entry Name="IO_Cards.HANDHELD_HMI_KEY_SWITCH_1_NO" Index="#x6010" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DI-01 CH02 | Wire 24.02]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 3" Index="#x1a02" Flags="#x0011" SyncMan="0">
-								<Entry Name="Input" Index="#x6020" Sub="#x01">
+								<Entry Name="IO_Cards.HANDHELD_HMI_KEY_SWITCH_2_NO" Index="#x6020" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DI-01 CH03 | Wire 24.03]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 4" Index="#x1a03" Flags="#x0011" SyncMan="0">
-								<Entry Name="Input" Index="#x6030" Sub="#x01">
+								<Entry Name="IO_Cards.HANDHELD_HMI_CONNECTED" Index="#x6030" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DI-01 CH04 | Wire 24.04]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 5" Index="#x1a04" Flags="#x0011" SyncMan="0">
-								<Entry Name="Input" Index="#x6040" Sub="#x01">
+								<Entry Name="IO_Cards.LM3_4_FAULT" Index="#x6040" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DI-01 CH05 | Wire 24.05]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 6" Index="#x1a05" Flags="#x0011" SyncMan="0">
-								<Entry Name="Input" Index="#x6050" Sub="#x01">
+								<Entry Name="IO_Cards.LM5_6_FAULT" Index="#x6050" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DI-01 CH06 | Wire 24.06]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 7" Index="#x1a06" Flags="#x0011" SyncMan="0">
-								<Entry Name="Input" Index="#x6060" Sub="#x01">
+								<Entry Name="IO_Cards.LM7_8_FAULT" Index="#x6060" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DI-01 CH07 | Wire 24.07]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 8" Index="#x1a07" Flags="#x0011" SyncMan="0">
-								<Entry Name="Input" Index="#x6070" Sub="#x01">
+								<Entry Name="IO_Cards.LM9_FAULT" Index="#x6070" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DI-01 CH08 | Wire 24.08]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 9" Index="#x1a08" Flags="#x0011" SyncMan="0">
-								<Entry Name="Input" Index="#x6080" Sub="#x01">
+								<Entry Name="IO_Cards.LM10_FAULT" Index="#x6080" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DI-01 CH09 | Wire 24.09]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 10" Index="#x1a09" Flags="#x0011" SyncMan="0">
-								<Entry Name="Input" Index="#x6090" Sub="#x01">
+								<Entry Name="IO_Cards.LM11_FAULT" Index="#x6090" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DI-01 CH10 | Wire 24.10]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 11" Index="#x1a0a" Flags="#x0011" SyncMan="0">
-								<Entry Name="Input" Index="#x60a0" Sub="#x01">
+								<Entry Name="IO_Cards.LM12_FAULT" Index="#x60a0" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DI-01 CH11 | Wire 24.11]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 12" Index="#x1a0b" Flags="#x0011" SyncMan="0">
-								<Entry Name="Input" Index="#x60b0" Sub="#x01">
+								<Entry Name="IO_Cards.LM13_14_FAULT" Index="#x60b0" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DI-01 CH12 | Wire 24.12]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 13" Index="#x1a0c" Flags="#x0011" SyncMan="0">
-								<Entry Name="Input" Index="#x60c0" Sub="#x01">
+								<Entry Name="IO_Cards.LM15_FAULT" Index="#x60c0" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DI-01 CH13 | Wire 24.13]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 14" Index="#x1a0d" Flags="#x0011" SyncMan="0">
-								<Entry Name="Input" Index="#x60d0" Sub="#x01">
+								<Entry Name="IO_Cards.LM16_FAULT" Index="#x60d0" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DI-01 CH14 | Wire 24.14]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 15" Index="#x1a0e" Flags="#x0011" SyncMan="0">
-								<Entry Name="Input" Index="#x60e0" Sub="#x01">
+								<Entry Name="IO_Cards._8PS1_OUT_100" Index="#x60e0" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DI-01 CH15 | Wire 24.15]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 16" Index="#x1a0f" Flags="#x0011" SyncMan="0">
-								<Entry Name="Input" Index="#x60f0" Sub="#x01">
+								<Entry Name="IO_Cards._8PS1_DC_OK" Index="#x60f0" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DI-01 CH16 | Wire 24.16]]></Comment>
 								</Entry>
 							</Pdo>
 						</EtherCAT>
@@ -2587,83 +3623,99 @@ FDI-01 (EL1918) - SAFETY INPUTS 23.0-6]]></Comment>
 							<SyncMan>001002000000010004000000000000000200001000010000</SyncMan>
 							<Fmmu>0000000000000000001000010100000002000000000000000000000000000000</Fmmu>
 							<Pdo Name="Channel 1" Index="#x1a00" Flags="#x0011" SyncMan="0">
-								<Entry Name="Input" Index="#x6000" Sub="#x01">
+								<Entry Name="IO_Cards.BACKUP_SIGNAL_BU" Index="#x6000" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DI-02 CH01 | Wire 25.01]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 2" Index="#x1a01" Flags="#x0011" SyncMan="0">
-								<Entry Name="Input" Index="#x6010" Sub="#x01">
+								<Entry Name="IO_Cards.TROUBLE_SIGNAL_TR" Index="#x6010" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DI-02 CH02 | Wire 25.02]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 3" Index="#x1a02" Flags="#x0011" SyncMan="0">
-								<Entry Name="Input" Index="#x6020" Sub="#x01">
+								<Entry Name="IO_Cards.BATTERY_LOW_SIGNAL_BL" Index="#x6020" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DI-02 CH03 | Wire 25.03]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 4" Index="#x1a03" Flags="#x0011" SyncMan="0">
-								<Entry Name="Input" Index="#x6030" Sub="#x01">
+								<Entry Name="IO_Cards.BATTERY_REPLACEMENT_WB" Index="#x6030" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DI-02 CH04 | Wire 25.04]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 5" Index="#x1a04" Flags="#x0011" SyncMan="0">
-								<Entry Name="Input" Index="#x6040" Sub="#x01">
+								<Entry Name="IO_Cards._8PS2_100" Index="#x6040" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DI-02 CH05 | Wire 25.05]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 6" Index="#x1a05" Flags="#x0011" SyncMan="0">
-								<Entry Name="Input" Index="#x6050" Sub="#x01">
+								<Entry Name="IO_Cards._8PS2_DC_OK" Index="#x6050" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DI-02 CH06 | Wire 25.06]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 7" Index="#x1a06" Flags="#x0011" SyncMan="0">
-								<Entry Name="Input" Index="#x6060" Sub="#x01">
+								<Entry Name="IO_Cards._8PS3_100" Index="#x6060" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DI-02 CH07 | Wire 25.07]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 8" Index="#x1a07" Flags="#x0011" SyncMan="0">
-								<Entry Name="Input" Index="#x6070" Sub="#x01">
+								<Entry Name="IO_Cards._8PS3_DC_OK" Index="#x6070" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DI-02 CH08 | Wire 25.08]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 9" Index="#x1a08" Flags="#x0011" SyncMan="0">
-								<Entry Name="Input" Index="#x6080" Sub="#x01">
+								<Entry Name="IO_Cards.LM100_FAULT" Index="#x6080" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DI-02 CH09 | Wire 25.09]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 10" Index="#x1a09" Flags="#x0011" SyncMan="0">
-								<Entry Name="Input" Index="#x6090" Sub="#x01">
+								<Entry Name="IO_Cards.LM101_FAULT" Index="#x6090" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DI-02 CH10 | Wire 25.10]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 11" Index="#x1a0a" Flags="#x0011" SyncMan="0">
-								<Entry Name="Input" Index="#x60a0" Sub="#x01">
+								<Entry Name="IO_Cards.LM102_FAULT" Index="#x60a0" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DI-02 CH11 | Wire 25.11]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 12" Index="#x1a0b" Flags="#x0011" SyncMan="0">
-								<Entry Name="Input" Index="#x60b0" Sub="#x01">
+								<Entry Name="IO_Cards.LM103_FAULT" Index="#x60b0" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DI-02 CH12 | Wire 25.12]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 13" Index="#x1a0c" Flags="#x0011" SyncMan="0">
-								<Entry Name="Input" Index="#x60c0" Sub="#x01">
+								<Entry Name="IO_Cards.LM104_FAULT" Index="#x60c0" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DI-02 CH13 | Wire 25.13]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 14" Index="#x1a0d" Flags="#x0011" SyncMan="0">
-								<Entry Name="Input" Index="#x60d0" Sub="#x01">
+								<Entry Name="IO_Cards.LM105_FAULT" Index="#x60d0" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DI-02 CH14 | Wire 25.14]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 15" Index="#x1a0e" Flags="#x0011" SyncMan="0">
-								<Entry Name="Input" Index="#x60e0" Sub="#x01">
+								<Entry Name="IO_Cards.LM106_FAULT" Index="#x60e0" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DI-02 CH15 | Wire 25.15]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 16" Index="#x1a0f" Flags="#x0011" SyncMan="0">
-								<Entry Name="Input" Index="#x60f0" Sub="#x01">
+								<Entry Name="IO_Cards.LM107_FAULT" Index="#x60f0" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DI-02 CH16 | Wire 25.16]]></Comment>
 								</Entry>
 							</Pdo>
 						</EtherCAT>
@@ -2676,83 +3728,99 @@ FDI-01 (EL1918) - SAFETY INPUTS 23.0-6]]></Comment>
 							<SyncMan>010f01004400010003000000000000000100010f44090000</SyncMan>
 							<Fmmu>0000000000000000000f00020100000001000000000000000000000000000000</Fmmu>
 							<Pdo Name="Channel 1" Index="#x1600" InOut="1" Flags="#x0011" SyncMan="0">
-								<Entry Name="Output" Index="#x7000" Sub="#x01">
+								<Entry Name="IO_Cards.LM3_16_SET_RESET" Index="#x7000" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DO-01 CH01 | Wire 26.01 | Relay 26CR1]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 2" Index="#x1601" InOut="1" Flags="#x0011" SyncMan="0">
-								<Entry Name="Output" Index="#x7010" Sub="#x01">
+								<Entry Name="IO_Cards._50K50_BEACON_INDICATOR_GREEN" Index="#x7010" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DO-01 CH04 | Wire 26.04 | Relay 26CR4]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 3" Index="#x1602" InOut="1" Flags="#x0011" SyncMan="0">
-								<Entry Name="Output" Index="#x7020" Sub="#x01">
+								<Entry Name="IO_Cards._50K50_BEACON_BUZZER" Index="#x7020" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DO-01 CH05 | Wire 26.05 | Relay 26CR5]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 4" Index="#x1603" InOut="1" Flags="#x0011" SyncMan="0">
-								<Entry Name="Output" Index="#x7030" Sub="#x01">
+								<Entry Name="IO_Cards._50K50_BEACON_INDICATOR_RED" Index="#x7030" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DO-01 CH02 | Wire 26.02 | Relay 26CR2]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 5" Index="#x1604" InOut="1" Flags="#x0011" SyncMan="0">
-								<Entry Name="Output" Index="#x7040" Sub="#x01">
+								<Entry Name="IO_Cards._50K50_BEACON_INDICATOR_BLUE" Index="#x7040" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DO-01 CH05 | Wire 26.05 | Relay 26CR5]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 6" Index="#x1605" InOut="1" Flags="#x0011" SyncMan="0">
-								<Entry Name="Output" Index="#x7050" Sub="#x01">
+								<Entry Name="IO_Cards.LM100_107_SET_RESET" Index="#x7050" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DO-01 CH06 | Wire 26.06 | Relay 26CR6]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 7" Index="#x1606" InOut="1" Flags="#x0011" SyncMan="0">
-								<Entry Name="Output" Index="#x7060" Sub="#x01">
+								<Entry Name="IO_Cards.BYPASS_1_FROM_DIGITAL_PLC_OUTPUT" Index="#x7060" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DO-01 CH07 | Wire 26.07 | Relay 26CR7 | Existing safety-interface signal; no bypass logic added]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 8" Index="#x1607" InOut="1" Flags="#x0011" SyncMan="0">
-								<Entry Name="Output" Index="#x7070" Sub="#x01">
+								<Entry Name="IO_Cards.BYPASS_2_FROM_DIGITAL_PLC_OUTPUT" Index="#x7070" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DO-01 CH08 | Wire 26.08 | Relay 26CR8 | Existing safety-interface signal; no bypass logic added]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 9" Index="#x1608" InOut="1" Flags="#x0011" SyncMan="1">
-								<Entry Name="Output" Index="#x7080" Sub="#x01">
+								<Entry Name="IO_Cards.BUZZER" Index="#x7080" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DO-01 CH09 | Wire 26.09 | Relay 26CR9]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 10" Index="#x1609" InOut="1" Flags="#x0011" SyncMan="1">
-								<Entry Name="Output" Index="#x7090" Sub="#x01">
+								<Entry Name="IO_Cards.DO_01_SPARE_CH10" Index="#x7090" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DO-01 CH10 | Wire 26.10 | Relay 26CR10 | Spare]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 11" Index="#x160a" InOut="1" Flags="#x0011" SyncMan="1">
-								<Entry Name="Output" Index="#x70a0" Sub="#x01">
+								<Entry Name="IO_Cards.DO_01_SPARE_CH11" Index="#x70a0" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DO-01 CH11 | Wire 26.11 | Relay 26CR11 | Spare]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 12" Index="#x160b" InOut="1" Flags="#x0011" SyncMan="1">
-								<Entry Name="Output" Index="#x70b0" Sub="#x01">
+								<Entry Name="IO_Cards.DO_01_SPARE_CH12" Index="#x70b0" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DO-01 CH12 | Wire 26.12 | Relay 26CR12 | Spare]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 13" Index="#x160c" InOut="1" Flags="#x0011" SyncMan="1">
-								<Entry Name="Output" Index="#x70c0" Sub="#x01">
+								<Entry Name="IO_Cards.DO_01_SPARE_CH13" Index="#x70c0" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DO-01 CH13 | Wire 26.13 | Relay 26CR13 | Spare]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 14" Index="#x160d" InOut="1" Flags="#x0011" SyncMan="1">
-								<Entry Name="Output" Index="#x70d0" Sub="#x01">
+								<Entry Name="IO_Cards.DO_01_SPARE_CH14" Index="#x70d0" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DO-01 CH14 | Wire 26.14 | Relay 26CR14 | Spare]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 15" Index="#x160e" InOut="1" Flags="#x0011" SyncMan="1">
-								<Entry Name="Output" Index="#x70e0" Sub="#x01">
+								<Entry Name="IO_Cards.DO_01_SPARE_CH15" Index="#x70e0" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DO-01 CH15 | Wire 26.15 | Relay 26CR15 | Spare]]></Comment>
 								</Entry>
 							</Pdo>
 							<Pdo Name="Channel 16" Index="#x160f" InOut="1" Flags="#x0011" SyncMan="1">
-								<Entry Name="Output" Index="#x70f0" Sub="#x01">
+								<Entry Name="IO_Cards.DO_01_SPARE_CH16" Index="#x70f0" Sub="#x01">
 									<Type>BIT</Type>
+									<Comment><![CDATA[ DO-01 CH16 | Wire 26.16 | Relay 26CR16 | Spare]]></Comment>
 								</Entry>
 							</Pdo>
 						</EtherCAT>
@@ -2852,8 +3920,8 @@ FDI-01 (EL1918) - SAFETY INPUTS 23.0-6]]></Comment>
 						<EtherCAT SlaveType="2" PdiType="#x0005" MboxDataLinkLayer="true" StateMBoxPolling="true" CycleMBoxPollingTime="0" CoeType="3" FoeType="1" VendorId="#x00000002" ProductCode="#x1afe3052" RevisionNo="#x00150000" BIC="1P135389SBTNsee COE!1KEL6910                        Q1    " InfoDataAddr="true" RepeatSupport="true" TimeoutStateChange1="5000" TimeoutMailbox2="10000" TComSupport="true" PortPhys="51" DebugMemory="8" SafetyLogicSupported="true" MaxSlotCount="256" MaxSlotGroupCount="1" SlotPdoIncrement="1" SlotIndexIncrement="16" Type="EL6910, TwinSAFE PLC" Desc="EL6910" PortABoxInfo="#x01000021">
 							<SyncMan>001000012600010001000000000100010001001026010000</SyncMan>
 							<SyncMan>001100012200010002000000000100010001001122010000</SyncMan>
-							<SyncMan>001242002400010003000000000000000200001224010000</SyncMan>
-							<SyncMan>001d40002000010004000000000000000200001d20010000</SyncMan>
+							<SyncMan>001251002400010003000000000000000200001224010000</SyncMan>
+							<SyncMan>001d4f002000010004000000000000000200001d20010000</SyncMan>
 							<SyncMan>002e00002400000003000000000000000000002e24000000</SyncMan>
 							<SyncMan>002f00002000000004000000000000000000002f20000000</SyncMan>
 							<Fmmu>0000000000000000001200020100000001000000060000000200000000000000</Fmmu>
@@ -2879,6 +3947,9 @@ FDI-01 (EL1918) - SAFETY INPUTS 23.0-6]]></Comment>
 								<Entry Name="TwinSafeGroup1.LOCK (MBM-EC-S1-MLI-3B)_25 TxPDO" Index="#x7000" Sub="#x05">
 									<Type GUID="{A1547100-CACA-3391-D9F5-9F869D346303}">FSOE_19</Type>
 								</Entry>
+								<Entry Name="TwinSafeGroup1.C1001 (MOVI-C Decentralized Electronics)_26 TxPDO" Index="#x7000" Sub="#x06">
+									<Type GUID="{7F210C30-0F6F-A819-E8F2-DE50EF175078}">FSOE_15</Type>
+								</Entry>
 							</Pdo>
 							<Pdo Name="ConnectionOutputs" Index="#x1600" InOut="1" Flags="#x2011" SyncMan="2">
 								<Entry Name="TwinSafeGroup1.FDIO-01 (EP1957-0022)_16 RxPDO" Index="#x6000" Sub="#x01">
@@ -2895,6 +3966,9 @@ FDI-01 (EL1918) - SAFETY INPUTS 23.0-6]]></Comment>
 								</Entry>
 								<Entry Name="TwinSafeGroup1.LOCK (MBM-EC-S1-MLI-3B)_25 RxPDO" Index="#x6000" Sub="#x05">
 									<Type GUID="{A1547100-CACA-3391-D9F5-9F869D346303}">FSOE_19</Type>
+								</Entry>
+								<Entry Name="TwinSafeGroup1.C1001 (MOVI-C Decentralized Electronics)_26 RxPDO" Index="#x6000" Sub="#x06">
+									<Type GUID="{7F210C30-0F6F-A819-E8F2-DE50EF175078}">FSOE_15</Type>
 								</Entry>
 							</Pdo>
 							<Pdo Name="StandardOutputs" Index="#x17f0" InOut="1" Flags="#x2011" SyncMan="2">
@@ -3492,10 +4566,10 @@ FDI-01 (EL1918) - SAFETY INPUTS 23.0-6]]></Comment>
 								</EtherCATp>
 							</EtherCAT>
 						</Box>
-						<Box Id="7" Disabled="true" BoxType="9099" BoxFlags="#x00000020">
+						<Box Id="7" BoxType="9099" BoxFlags="#x00000020">
 							<Name>AI-01 (EPP5001-0002)</Name>
 							<ImageId>1007</ImageId>
-							<EtherCAT SlaveType="2" PdiType="#x0405" MboxDataLinkLayer="true" StateMBoxPolling="true" CycleMBoxPollingTime="0" CoeType="7" FoeType="1" VendorId="#x00000002" ProductCode="#x6476fe99" RevisionNo="#x00100002" InfoDataAddr="true" TimeoutMailbox2="2000" PortPhys="17" MaxSlotCount="256" MaxSlotGroupCount="1" SlotPdoIncrement="1" SlotIndexIncrement="16" Type="EPP5001-0002 1Ch. SSI Encoder" Desc="EPP5001-0002" PortABoxInfo="#x01000006">
+							<EtherCAT SlaveType="2" PdiType="#x0405" MboxDataLinkLayer="true" StateMBoxPolling="true" CycleMBoxPollingTime="0" CoeType="7" FoeType="1" VendorId="#x00000002" ProductCode="#x6476fe99" RevisionNo="#x00100002" InfoDataAddr="true" TimeoutMailbox2="2000" PortPhys="17" MaxSlotCount="256" MaxSlotGroupCount="1" SlotPdoIncrement="1" SlotIndexIncrement="16" Type="EPP5001-0002 1Ch. SSI Encoder" Desc="EPP5001-0002" PortABoxInfo="#x03000026">
 								<SyncMan>0018f6002600010001000000f600f600f600001826010000</SyncMan>
 								<SyncMan>f618f6002200010002000000f600f600f600f61822010000</SyncMan>
 								<SyncMan>001000000400000003000000000000000000001004000000</SyncMan>
@@ -3531,6 +4605,11 @@ FDI-01 (EL1918) - SAFETY INPUTS 23.0-6]]></Comment>
 									</Entry>
 									<Entry Name="Counter value" Index="#x6000" Sub="#x11">
 										<Type>UDINT</Type>
+										<Comment><![CDATA[SICK - AHM36B-BBAJ012x12
+
+4.096 pulses (multiturn)
+4096 ≈ 0,088° per pulses
+4096 × 4096 = 16.777.216 positions]]></Comment>
 									</Entry>
 								</Pdo>
 								<CoeProfile ProfileNo="32838537"/>
@@ -4076,7 +5155,7 @@ FDI-01 (EL1918) - SAFETY INPUTS 23.0-6]]></Comment>
 								</PowerSupply>
 							</EtherCATp>
 						</EtherCAT>
-						<Box Id="41" BoxType="9099">
+						<Box Id="41" Disabled="true" BoxType="9099">
 							<Name>DIO-01 (EPP2328-0002)</Name>
 							<ImageId>1007</ImageId>
 							<EtherCAT SlaveType="1" PdiType="#x0104" CycleMBoxPollingTime="0" VendorId="#x00000002" ProductCode="#x64765789" RevisionNo="#x00120002" BIC="1P153069SBTN999r680f1KEPP2328-0002                  Q1    2P252600040018" RepeatSupport="true" PortPhys="17" MaxSlotCount="256" MaxSlotGroupCount="1" SlotPdoIncrement="1" SlotIndexIncrement="16" Type="EPP2328-0002 4 CH. Dig. In, 3ms, 4 Ch. Dig. Out 24V, 2A, M12" Desc="EPP2328-0002" PortABoxInfo="#x03000028">
@@ -15182,6 +16261,7 @@ FDI-01 (EL1918) - SAFETY INPUTS 23.0-6]]></Comment>
 										<Pdo Name="Outputs" Index="#x1602" InOut="1" Flags="#x0290" SyncMan="2">
 											<Entry Name="Output Byte 1" Index="#x7020" Sub="#x01" Flags="#x00001000">
 												<Type>USINT</Type>
+												<Comment><![CDATA[1 = OPEN SOLENOID]]></Comment>
 											</Entry>
 										</Pdo>
 										<Pdo Name="Inputs" Index="#x1a03" Flags="#x0290" SyncMan="3">
@@ -16649,7 +17729,7 @@ SW Release Version: V02.08.02]]></Comment>
 							<RecordText>with error</RecordText>
 						</GsdmlValue>
 						<GsdmlUnitDiag UserStructureIdent="1" Name="Running status:">
-							<UnitDiagData Name="Device is running" DataType="Unsigned8" DefaultValue="1" DataLength="1" ValueItemTarget="IDV_UDIAG1"/>
+							<UnitDiagData Name="Device is running" DataType="Unsigned8" DefaultValue="1" DataLength="1" BitLength="50" ValueItemTarget="IDV_UDIAG1"/>
 						</GsdmlUnitDiag>
 						<UsedGsdmlModule ModuleIdentNumber="-2147483136" ModuleName="DAP Module" InfoText="PLC 200 SMART CPU ST20(DC/DC/DC); 用户程序大小:12 KB; 用户数据大小:8 KB; 最大保持存储区:10 KB; 12输入/8输出; 6个(全部)高速计数器和2个高速脉冲输出; 支持最大1个信号版扩展和6个信号模块扩展; 支持PROFINET(RT、智能设备); 支持HMI; PLC间通讯;" OrderNumber="6ES7 288-1ST20-0AA1">
 							<Slot>1</Slot>
@@ -16812,7 +17892,7 @@ SW Release Version: V02.08.02]]></Comment>
 							<RecordText>with error</RecordText>
 						</GsdmlValue>
 						<GsdmlUnitDiag UserStructureIdent="1" Name="Running status:">
-							<UnitDiagData Name="Device is running" DataType="Unsigned8" DefaultValue="1" DataLength="1" ValueItemTarget="IDV_UDIAG1"/>
+							<UnitDiagData Name="Device is running" DataType="Unsigned8" DefaultValue="1" DataLength="1" BitLength="50" ValueItemTarget="IDV_UDIAG1"/>
 						</GsdmlUnitDiag>
 						<UsedGsdmlModule ModuleIdentNumber="-2147483136" ModuleName="DAP Module" InfoText="PLC 200 SMART CPU ST20(DC/DC/DC); 用户程序大小:12 KB; 用户数据大小:8 KB; 最大保持存储区:10 KB; 12输入/8输出; 6个(全部)高速计数器和2个高速脉冲输出; 支持最大1个信号版扩展和6个信号模块扩展; 支持PROFINET(RT、智能设备); 支持HMI; PLC间通讯;" OrderNumber="6ES7 288-1ST20-0AA1">
 							<Slot>1</Slot>
@@ -16975,7 +18055,7 @@ SW Release Version: V02.08.02]]></Comment>
 							<RecordText>with error</RecordText>
 						</GsdmlValue>
 						<GsdmlUnitDiag UserStructureIdent="1" Name="Running status:">
-							<UnitDiagData Name="Device is running" DataType="Unsigned8" DefaultValue="1" DataLength="1" ValueItemTarget="IDV_UDIAG1"/>
+							<UnitDiagData Name="Device is running" DataType="Unsigned8" DefaultValue="1" DataLength="1" BitLength="50" ValueItemTarget="IDV_UDIAG1"/>
 						</GsdmlUnitDiag>
 						<UsedGsdmlModule ModuleIdentNumber="-2147483136" ModuleName="DAP Module" InfoText="PLC 200 SMART CPU ST20(DC/DC/DC); 用户程序大小:12 KB; 用户数据大小:8 KB; 最大保持存储区:10 KB; 12输入/8输出; 6个(全部)高速计数器和2个高速脉冲输出; 支持最大1个信号版扩展和6个信号模块扩展; 支持PROFINET(RT、智能设备); 支持HMI; PLC间通讯;" OrderNumber="6ES7 288-1ST20-0AA1">
 							<Slot>1</Slot>
@@ -17138,7 +18218,7 @@ SW Release Version: V02.08.02]]></Comment>
 							<RecordText>with error</RecordText>
 						</GsdmlValue>
 						<GsdmlUnitDiag UserStructureIdent="1" Name="Running status:">
-							<UnitDiagData Name="Device is running" DataType="Unsigned8" DefaultValue="1" DataLength="1" ValueItemTarget="IDV_UDIAG1"/>
+							<UnitDiagData Name="Device is running" DataType="Unsigned8" DefaultValue="1" DataLength="1" BitLength="50" ValueItemTarget="IDV_UDIAG1"/>
 						</GsdmlUnitDiag>
 						<UsedGsdmlModule ModuleIdentNumber="-2147483136" ModuleName="DAP Module" InfoText="PLC 200 SMART CPU ST20(DC/DC/DC); 用户程序大小:12 KB; 用户数据大小:8 KB; 最大保持存储区:10 KB; 12输入/8输出; 6个(全部)高速计数器和2个高速脉冲输出; 支持最大1个信号版扩展和6个信号模块扩展; 支持PROFINET(RT、智能设备); 支持HMI; PLC间通讯;" OrderNumber="6ES7 288-1ST20-0AA1">
 							<Slot>1</Slot>
@@ -17301,7 +18381,7 @@ SW Release Version: V02.08.02]]></Comment>
 							<RecordText>with error</RecordText>
 						</GsdmlValue>
 						<GsdmlUnitDiag UserStructureIdent="1" Name="Running status:">
-							<UnitDiagData Name="Device is running" DataType="Unsigned8" DefaultValue="1" DataLength="1" ValueItemTarget="IDV_UDIAG1"/>
+							<UnitDiagData Name="Device is running" DataType="Unsigned8" DefaultValue="1" DataLength="1" BitLength="50" ValueItemTarget="IDV_UDIAG1"/>
 						</GsdmlUnitDiag>
 						<UsedGsdmlModule ModuleIdentNumber="-2147483136" ModuleName="DAP Module" InfoText="PLC 200 SMART CPU ST20(DC/DC/DC); 用户程序大小:12 KB; 用户数据大小:8 KB; 最大保持存储区:10 KB; 12输入/8输出; 6个(全部)高速计数器和2个高速脉冲输出; 支持最大1个信号版扩展和6个信号模块扩展; 支持PROFINET(RT、智能设备); 支持HMI; PLC间通讯;" OrderNumber="6ES7 288-1ST20-0AA1">
 							<Slot>1</Slot>
@@ -17464,7 +18544,7 @@ SW Release Version: V02.08.02]]></Comment>
 							<RecordText>with error</RecordText>
 						</GsdmlValue>
 						<GsdmlUnitDiag UserStructureIdent="1" Name="Running status:">
-							<UnitDiagData Name="Device is running" DataType="Unsigned8" DefaultValue="1" DataLength="1" ValueItemTarget="IDV_UDIAG1"/>
+							<UnitDiagData Name="Device is running" DataType="Unsigned8" DefaultValue="1" DataLength="1" BitLength="50" ValueItemTarget="IDV_UDIAG1"/>
 						</GsdmlUnitDiag>
 						<UsedGsdmlModule ModuleIdentNumber="-2147483136" ModuleName="DAP Module" InfoText="PLC 200 SMART CPU ST20(DC/DC/DC); 用户程序大小:12 KB; 用户数据大小:8 KB; 最大保持存储区:10 KB; 12输入/8输出; 6个(全部)高速计数器和2个高速脉冲输出; 支持最大1个信号版扩展和6个信号模块扩展; 支持PROFINET(RT、智能设备); 支持HMI; PLC间通讯;" OrderNumber="6ES7 288-1ST20-0AA1">
 							<Slot>1</Slot>
@@ -19703,14 +20783,18 @@ Submodule Info: Writes 128bytes user data to SR
 		</Io>
 	</Project>
 	<Mappings>
-		<MappingInfo Identifier="{00000000-2001-0850-0020-500810000403}" Id="#x02030030"/>
-		<MappingInfo Identifier="{00000000-2001-0850-0020-500821000403}" Id="#x02030040"/>
-		<MappingInfo Identifier="{00000000-2001-0850-0020-500830000403}" Id="#x02030020"/>
+		<MappingInfo Identifier="{00000000-2001-0850-0020-500810000403}" Id="#x02030020"/>
+		<MappingInfo Identifier="{00000000-2001-0850-0020-500821000403}" Id="#x02030030"/>
+		<MappingInfo Identifier="{00000000-2001-0850-0020-500830000403}" Id="#x02030040"/>
 		<MappingInfo Identifier="{03040010-0010-0304-1000-040310000403}" Id="#x02030010" Watchdog="04000000040000000400000004000000"/>
 		<OwnerA Name="TIID^Device 1 (EtherCAT)">
 			<OwnerB Name="TIID^Device 1 (EtherCAT)^POWER_SUPPLY (EK1200)^ETHERCAT-4 (EK1122)^FDIO-01 (EP1957-0022)">
 				<Link VarA="POWER_SUPPLY (EK1200)^F-PLC (EL6910)^ConnectionInputs^TwinSafeGroup1.FDIO-01 (EP1957-0022)_16 TxPDO" VarB="Module 1 (FSOE)^FSoE Outputs^FSOE"/>
 				<Link VarA="POWER_SUPPLY (EK1200)^F-PLC (EL6910)^ConnectionOutputs^TwinSafeGroup1.FDIO-01 (EP1957-0022)_16 RxPDO" VarB="Module 1 (FSOE)^FSoE Inputs^FSOE"/>
+			</OwnerB>
+			<OwnerB Name="TIID^Device 1 (EtherCAT)^POWER_SUPPLY (EK1200)^ETHERCAT-4 (EK1122)^X2_X3 (CU1128)^CVTD (MOVI-C Decentralized Electronics)">
+				<Link VarA="POWER_SUPPLY (EK1200)^F-PLC (EL6910)^ConnectionInputs^TwinSafeGroup1.CVTD (MOVI-C Decentralized Electronics)_24 TxPDO" VarB="Module 2 (FSoE Safety IO 48 bit)^FSoE Safety Outputs 48 bit^FSOE"/>
+				<Link VarA="POWER_SUPPLY (EK1200)^F-PLC (EL6910)^ConnectionOutputs^TwinSafeGroup1.CVTD (MOVI-C Decentralized Electronics)_24 RxPDO" VarB="Module 2 (FSoE Safety IO 48 bit)^FSoE Safety Inputs 48 bit^FSOE"/>
 			</OwnerB>
 			<OwnerB Name="TIID^Device 1 (EtherCAT)^POWER_SUPPLY (EK1200)^ETHERCAT-4 (EK1122)^X2_X3 (CU1128)^VTD (MOVI-C MOVIPRO)">
 				<Link VarA="POWER_SUPPLY (EK1200)^F-PLC (EL6910)^ConnectionInputs^TwinSafeGroup1.VTD (MOVI-C MOVIPRO)_22 TxPDO" VarB="Module 2 (FSoE Safety IO 48 bit)^FSoE Safety Outputs 48 bit^FSOE"/>
@@ -19721,8 +20805,8 @@ Submodule Info: Writes 128bytes user data to SR
 				<Link VarA="POWER_SUPPLY (EK1200)^F-PLC (EL6910)^ConnectionOutputs^TwinSafeGroup1.LOCK (MBM-EC-S1-MLI-3B)_25 RxPDO" VarB="Module 1 (FSoE 8 Bytes)^Inputs^FSOE"/>
 			</OwnerB>
 			<OwnerB Name="TIID^Device 1 (EtherCAT)^POWER_SUPPLY (EK1200)^F-PLC (EL6910)">
-				<Link VarA="POWER_SUPPLY (EK1200)^ETHERCAT-4 (EK1122)^X2_X3 (CU1128)^CVTD (MOVI-C Decentralized Electronics)^Module 2 (FSoE Safety IO 48 bit)^FSoE Safety Inputs 48 bit^FSOE" VarB="ConnectionOutputs^TwinSafeGroup1.CVTD (MOVI-C Decentralized Electronics)_24 RxPDO"/>
-				<Link VarA="POWER_SUPPLY (EK1200)^ETHERCAT-4 (EK1122)^X2_X3 (CU1128)^CVTD (MOVI-C Decentralized Electronics)^Module 2 (FSoE Safety IO 48 bit)^FSoE Safety Outputs 48 bit^FSOE" VarB="ConnectionInputs^TwinSafeGroup1.CVTD (MOVI-C Decentralized Electronics)_24 TxPDO"/>
+				<Link VarA="POWER_SUPPLY (EK1200)^ETHERCAT-4 (EK1122)^X2_X3 (CU1128)^X4_X5 (CU1128-B)^C1001 (MOVI-C Decentralized Electronics)^Module 2 (FSoE Safety IO 48 bit)^FSoE Safety Inputs 48 bit^FSOE" VarB="ConnectionOutputs^TwinSafeGroup1.C1001 (MOVI-C Decentralized Electronics)_26 RxPDO"/>
+				<Link VarA="POWER_SUPPLY (EK1200)^ETHERCAT-4 (EK1122)^X2_X3 (CU1128)^X4_X5 (CU1128-B)^C1001 (MOVI-C Decentralized Electronics)^Module 2 (FSoE Safety IO 48 bit)^FSoE Safety Outputs 48 bit^FSOE" VarB="ConnectionInputs^TwinSafeGroup1.C1001 (MOVI-C Decentralized Electronics)_26 TxPDO"/>
 			</OwnerB>
 			<OwnerB Name="TIID^Device 1 (EtherCAT)^POWER_SUPPLY (EK1200)^FDI-01 (EL1918)">
 				<Link VarA="POWER_SUPPLY (EK1200)^F-PLC (EL6910)^ConnectionInputs^TwinSafeGroup1.FDI-01 (EL1918)_18 TxPDO" VarB="Module 1 (FSOE)^FSoE Outputs^FSOE"/>
@@ -19730,6 +20814,74 @@ Submodule Info: Writes 128bytes user data to SR
 			</OwnerB>
 		</OwnerA>
 		<OwnerA Name="TIPC^Test^Test Instance">
+			<OwnerB Name="TIID^Device 1 (EtherCAT)^POWER_SUPPLY (EK1200)^DI-01 (EL1809)">
+				<Link VarA="PlcTask Inputs^IO_Cards.HANDHELD_HMI_CONNECTED" VarB="Channel 4^IO_Cards.HANDHELD_HMI_CONNECTED"/>
+				<Link VarA="PlcTask Inputs^IO_Cards.HANDHELD_HMI_KEY_SWITCH_1_NO" VarB="Channel 2^IO_Cards.HANDHELD_HMI_KEY_SWITCH_1_NO"/>
+				<Link VarA="PlcTask Inputs^IO_Cards.HANDHELD_HMI_KEY_SWITCH_2_NO" VarB="Channel 3^IO_Cards.HANDHELD_HMI_KEY_SWITCH_2_NO"/>
+				<Link VarA="PlcTask Inputs^IO_Cards.LM10_FAULT" VarB="Channel 9^IO_Cards.LM10_FAULT"/>
+				<Link VarA="PlcTask Inputs^IO_Cards.LM11_FAULT" VarB="Channel 10^IO_Cards.LM11_FAULT"/>
+				<Link VarA="PlcTask Inputs^IO_Cards.LM12_FAULT" VarB="Channel 11^IO_Cards.LM12_FAULT"/>
+				<Link VarA="PlcTask Inputs^IO_Cards.LM13_14_FAULT" VarB="Channel 12^IO_Cards.LM13_14_FAULT"/>
+				<Link VarA="PlcTask Inputs^IO_Cards.LM15_FAULT" VarB="Channel 13^IO_Cards.LM15_FAULT"/>
+				<Link VarA="PlcTask Inputs^IO_Cards.LM16_FAULT" VarB="Channel 14^IO_Cards.LM16_FAULT"/>
+				<Link VarA="PlcTask Inputs^IO_Cards.LM3_4_FAULT" VarB="Channel 5^IO_Cards.LM3_4_FAULT"/>
+				<Link VarA="PlcTask Inputs^IO_Cards.LM5_6_FAULT" VarB="Channel 6^IO_Cards.LM5_6_FAULT"/>
+				<Link VarA="PlcTask Inputs^IO_Cards.LM7_8_FAULT" VarB="Channel 7^IO_Cards.LM7_8_FAULT"/>
+				<Link VarA="PlcTask Inputs^IO_Cards.LM9_FAULT" VarB="Channel 8^IO_Cards.LM9_FAULT"/>
+				<Link VarA="PlcTask Inputs^IO_Cards.REDUNDANCY_OK_8PS1" VarB="Channel 1^IO_Cards.REDUNDANCY_OK_8PS1"/>
+				<Link VarA="PlcTask Inputs^IO_Cards._8PS1_DC_OK" VarB="Channel 16^IO_Cards._8PS1_DC_OK"/>
+				<Link VarA="PlcTask Inputs^IO_Cards._8PS1_OUT_100" VarB="Channel 15^IO_Cards._8PS1_OUT_100"/>
+			</OwnerB>
+			<OwnerB Name="TIID^Device 1 (EtherCAT)^POWER_SUPPLY (EK1200)^DI-02 (EL1809)">
+				<Link VarA="PlcTask Inputs^IO_Cards.BACKUP_SIGNAL_BU" VarB="Channel 1^IO_Cards.BACKUP_SIGNAL_BU"/>
+				<Link VarA="PlcTask Inputs^IO_Cards.BATTERY_LOW_SIGNAL_BL" VarB="Channel 3^IO_Cards.BATTERY_LOW_SIGNAL_BL"/>
+				<Link VarA="PlcTask Inputs^IO_Cards.BATTERY_REPLACEMENT_WB" VarB="Channel 4^IO_Cards.BATTERY_REPLACEMENT_WB"/>
+				<Link VarA="PlcTask Inputs^IO_Cards.LM100_FAULT" VarB="Channel 9^IO_Cards.LM100_FAULT"/>
+				<Link VarA="PlcTask Inputs^IO_Cards.LM101_FAULT" VarB="Channel 10^IO_Cards.LM101_FAULT"/>
+				<Link VarA="PlcTask Inputs^IO_Cards.LM102_FAULT" VarB="Channel 11^IO_Cards.LM102_FAULT"/>
+				<Link VarA="PlcTask Inputs^IO_Cards.LM103_FAULT" VarB="Channel 12^IO_Cards.LM103_FAULT"/>
+				<Link VarA="PlcTask Inputs^IO_Cards.LM104_FAULT" VarB="Channel 13^IO_Cards.LM104_FAULT"/>
+				<Link VarA="PlcTask Inputs^IO_Cards.LM105_FAULT" VarB="Channel 14^IO_Cards.LM105_FAULT"/>
+				<Link VarA="PlcTask Inputs^IO_Cards.LM106_FAULT" VarB="Channel 15^IO_Cards.LM106_FAULT"/>
+				<Link VarA="PlcTask Inputs^IO_Cards.LM107_FAULT" VarB="Channel 16^IO_Cards.LM107_FAULT"/>
+				<Link VarA="PlcTask Inputs^IO_Cards.TROUBLE_SIGNAL_TR" VarB="Channel 2^IO_Cards.TROUBLE_SIGNAL_TR"/>
+				<Link VarA="PlcTask Inputs^IO_Cards._8PS2_100" VarB="Channel 5^IO_Cards._8PS2_100"/>
+				<Link VarA="PlcTask Inputs^IO_Cards._8PS2_DC_OK" VarB="Channel 6^IO_Cards._8PS2_DC_OK"/>
+				<Link VarA="PlcTask Inputs^IO_Cards._8PS3_100" VarB="Channel 7^IO_Cards._8PS3_100"/>
+				<Link VarA="PlcTask Inputs^IO_Cards._8PS3_DC_OK" VarB="Channel 8^IO_Cards._8PS3_DC_OK"/>
+			</OwnerB>
+			<OwnerB Name="TIID^Device 1 (EtherCAT)^POWER_SUPPLY (EK1200)^DO-01 (EL2809)">
+				<Link VarA="PlcTask Outputs^IO_Cards.BUZZER" VarB="Channel 9^IO_Cards.BUZZER"/>
+				<Link VarA="PlcTask Outputs^IO_Cards.BYPASS_1_FROM_DIGITAL_PLC_OUTPUT" VarB="Channel 7^IO_Cards.BYPASS_1_FROM_DIGITAL_PLC_OUTPUT"/>
+				<Link VarA="PlcTask Outputs^IO_Cards.BYPASS_2_FROM_DIGITAL_PLC_OUTPUT" VarB="Channel 8^IO_Cards.BYPASS_2_FROM_DIGITAL_PLC_OUTPUT"/>
+				<Link VarA="PlcTask Outputs^IO_Cards.DO_01_SPARE_CH10" VarB="Channel 10^IO_Cards.DO_01_SPARE_CH10"/>
+				<Link VarA="PlcTask Outputs^IO_Cards.DO_01_SPARE_CH11" VarB="Channel 11^IO_Cards.DO_01_SPARE_CH11"/>
+				<Link VarA="PlcTask Outputs^IO_Cards.DO_01_SPARE_CH12" VarB="Channel 12^IO_Cards.DO_01_SPARE_CH12"/>
+				<Link VarA="PlcTask Outputs^IO_Cards.DO_01_SPARE_CH13" VarB="Channel 13^IO_Cards.DO_01_SPARE_CH13"/>
+				<Link VarA="PlcTask Outputs^IO_Cards.DO_01_SPARE_CH14" VarB="Channel 14^IO_Cards.DO_01_SPARE_CH14"/>
+				<Link VarA="PlcTask Outputs^IO_Cards.DO_01_SPARE_CH15" VarB="Channel 15^IO_Cards.DO_01_SPARE_CH15"/>
+				<Link VarA="PlcTask Outputs^IO_Cards.DO_01_SPARE_CH16" VarB="Channel 16^IO_Cards.DO_01_SPARE_CH16"/>
+				<Link VarA="PlcTask Outputs^IO_Cards.LM100_107_SET_RESET" VarB="Channel 6^IO_Cards.LM100_107_SET_RESET"/>
+				<Link VarA="PlcTask Outputs^IO_Cards.LM3_16_SET_RESET" VarB="Channel 1^IO_Cards.LM3_16_SET_RESET"/>
+				<Link VarA="PlcTask Outputs^IO_Cards._50K50_BEACON_BUZZER" VarB="Channel 3^IO_Cards._50K50_BEACON_BUZZER"/>
+				<Link VarA="PlcTask Outputs^IO_Cards._50K50_BEACON_INDICATOR_BLUE" VarB="Channel 5^IO_Cards._50K50_BEACON_INDICATOR_BLUE"/>
+				<Link VarA="PlcTask Outputs^IO_Cards._50K50_BEACON_INDICATOR_GREEN" VarB="Channel 2^IO_Cards._50K50_BEACON_INDICATOR_GREEN"/>
+				<Link VarA="PlcTask Outputs^IO_Cards._50K50_BEACON_INDICATOR_RED" VarB="Channel 4^IO_Cards._50K50_BEACON_INDICATOR_RED"/>
+			</OwnerB>
+			<OwnerB Name="TIID^Device 1 (EtherCAT)^POWER_SUPPLY (EK1200)^ETHERCAT-4 (EK1122)^X2_X3 (CU1128)^CVTD (MOVI-C Decentralized Electronics)">
+				<Link VarA="PlcTask Inputs^IO_VFDs.ECnv_EcState" VarB="InfoData^State"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.ECnv_PI_01" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 1"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.ECnv_PI_02" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 2"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.ECnv_PI_03" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 3"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.ECnv_PI_04" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 4"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.ECnv_PI_05" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 5"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.ECnv_WcState" VarB="WcState^WcState"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.ECnv_PO_01" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 1"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.ECnv_PO_02" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 2"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.ECnv_PO_03" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 3"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.ECnv_PO_04" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 4"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.ECnv_PO_05" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 5"/>
+			</OwnerB>
 			<OwnerB Name="TIID^Device 1 (EtherCAT)^POWER_SUPPLY (EK1200)^ETHERCAT-4 (EK1122)^X2_X3 (CU1128)^VTD (MOVI-C MOVIPRO)">
 				<Link VarA="PlcTask Inputs^IO_VFDs.VTD_EcState" VarB="InfoData^State"/>
 				<Link VarA="PlcTask Inputs^IO_VFDs.VTD_PI_01" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 1"/>
@@ -19749,6 +20901,20 @@ Submodule Info: Writes 128bytes user data to SR
 				<Link VarA="PlcTask Outputs^IO_VFDs.VTD_PO_06" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 6"/>
 				<Link VarA="PlcTask Outputs^IO_VFDs.VTD_PO_07" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 7"/>
 				<Link VarA="PlcTask Outputs^IO_VFDs.VTD_PO_08" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 8"/>
+			</OwnerB>
+			<OwnerB Name="TIID^Device 1 (EtherCAT)^POWER_SUPPLY (EK1200)^ETHERCAT-4 (EK1122)^X2_X3 (CU1128)^X4_X5 (CU1128-B)^C1001 (MOVI-C Decentralized Electronics)">
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv1_EcState" VarB="InfoData^State"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv1_PI_01" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 1"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv1_PI_02" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 2"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv1_PI_03" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 3"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv1_PI_04" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 4"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv1_PI_05" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 5"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv1_WcState" VarB="WcState^WcState"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.LCnv1_PO_01" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 1"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.LCnv1_PO_02" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 2"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.LCnv1_PO_03" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 3"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.LCnv1_PO_04" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 4"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.LCnv1_PO_05" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 5"/>
 			</OwnerB>
 			<OwnerB Name="TIID^Device 1 (EtherCAT)^POWER_SUPPLY (EK1200)^F-PLC (EL6910)">
 				<Link VarA="PlcTask Outputs^IO_Safety.ErrorAcknowledgement" VarB="StandardOutputs^TwinSafeGroup1.ErrorAcknowledgement_1"/>
