@@ -48,7 +48,7 @@ END_IF
 {region "Save: validate, then edit copy -> Settings.VTD"}
 IF rtSave.Q THEN
     // Motion: raw PI 1.4 "motor turning" or a motion command of VTD_FB
-    bMoving := UINT_TO_WORD(Control.VTD.Motor.stProcessInput.aWord[1]).4
+    bMoving := Control.VTD.Motor.stProcessInput.aWord[1].4
                OR Control.VTD.Motor_UP OR Control.VTD.Motor_Down;
 
     uiMaxSpeedPct := MAX(MAX(MAX(io_stEdit.stSettings.Manual_Speed, io_stEdit.stSettings.Teach_Speed),

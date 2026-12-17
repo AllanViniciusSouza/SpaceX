@@ -41,8 +41,9 @@ rtModeManual(CLK := io_stCommand.bModeManual);
 rtModeSemi(CLK := io_stCommand.bModeSemi);
 rtModeAuto(CLK := io_stCommand.bModeAuto);
 
-// PI 1.1 "STO inactive" from the raw status word (Inputs). Same-size conversion keeps the bits.
-bSafetyOk := UINT_TO_WORD(Control.VTD.Motor.stProcessInput.aWord[1]).1;
+// PI 1.1 "STO inactive": bit access on the raw status word (Inputs), as in FB_SEW_Drive.
+// Bit access on a function result (UINT_TO_WORD(...).n) does not compile.
+bSafetyOk := Control.VTD.Motor.stProcessInput.aWord[1].1;
 {endregion}
 
 {region "HMI commands -> Control.VTD.Instruction"}

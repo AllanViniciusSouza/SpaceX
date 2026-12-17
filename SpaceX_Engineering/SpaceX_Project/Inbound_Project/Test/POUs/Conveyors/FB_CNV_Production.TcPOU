@@ -80,13 +80,14 @@ rtModeAuto(CLK := io_stCommand.bModeAuto);
 {endregion}
 
 {region "Safety status and motion of the drives"}
-// PI 1.1 "STO inactive" from the raw status word (Inputs). Same-size conversion keeps the bits.
-abSafetyOk[0] := UINT_TO_WORD(Control.ECnv.Motor.stProcessInput.aWord[1]).1;
-bAnyMotorTurning := UINT_TO_WORD(Control.ECnv.Motor.stProcessInput.aWord[1]).4;
+// PI 1.1 "STO inactive" and PI 1.4 "motor turning": bit access on the raw status word (Inputs),
+// as in FB_SEW_Drive. Bit access on a function result (UINT_TO_WORD(...).n) does not compile.
+abSafetyOk[0] := Control.ECnv.Motor.stProcessInput.aWord[1].1;
+bAnyMotorTurning := Control.ECnv.Motor.stProcessInput.aWord[1].4;
 bAnyMotionCommand := Control.ECnv.Motor.Forward OR Control.ECnv.Motor.Reverse;
 FOR i := 1 TO 6 DO
-    abSafetyOk[i] := UINT_TO_WORD(Control.LCnv[i].Motor.stProcessInput.aWord[1]).1;
-    bAnyMotorTurning := bAnyMotorTurning OR UINT_TO_WORD(Control.LCnv[i].Motor.stProcessInput.aWord[1]).4;
+    abSafetyOk[i] := Control.LCnv[i].Motor.stProcessInput.aWord[1].1;
+    bAnyMotorTurning := bAnyMotorTurning OR Control.LCnv[i].Motor.stProcessInput.aWord[1].4;
     bAnyMotionCommand := bAnyMotionCommand OR Control.LCnv[i].Motor.Forward OR Control.LCnv[i].Motor.Reverse;
 END_FOR
 {endregion}

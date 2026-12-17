@@ -105,10 +105,10 @@ IF rtSave.Q THEN
 
             // Motion: raw PI 1.4 "motor turning" or a motion command of the production FB
             IF iDev = 0 THEN
-                bMoving := UINT_TO_WORD(Control.ECnv.Motor.stProcessInput.aWord[1]).4
+                bMoving := Control.ECnv.Motor.stProcessInput.aWord[1].4
                            OR Control.ECnv.Motor.Forward OR Control.ECnv.Motor.Reverse;
             ELSE
-                bMoving := UINT_TO_WORD(Control.LCnv[iDev].Motor.stProcessInput.aWord[1]).4
+                bMoving := Control.LCnv[iDev].Motor.stProcessInput.aWord[1].4
                            OR Control.LCnv[iDev].Motor.Forward OR Control.LCnv[iDev].Motor.Reverse;
             END_IF
 
