@@ -19,7 +19,7 @@ VAR_GLOBAL
     // Sheets 45.0-45.1 / 46.0: boxes for carousel conveyor popups 1-2 and turntable + roller.
     // All EPP1008 channels are shown as '?????????' in drawing rev D: declared as reserved,
     // rename them when the drawing names the signals.
-    // 45RIO4 = ENCODER (EPP5001-0002), turntable SSI encoder, sheet 45.5: not part of this GVL.
+    // 45RIO4 = AI-01 (EPP5001-0002), turntable SSI encoder, sheet 45.5: raw data declared after 45RIO3.
 
     // DI-01 (EPP1008-0022) = 45RIO1 - carousel conveyors area section 3 - sheet 45.2.
     _45RIO1_CH01 AT %I* : BOOL; // 45RIO1 CH01 | X01 | Not named in drawing rev D
@@ -56,6 +56,26 @@ VAR_GLOBAL
     _45RIO3_CH08 AT %I* : BOOL; // 45RIO3 CH08 | X08 | Not named in drawing rev D
     _45RIO3_WcState AT %I* : BOOL; // DI-03 > WcState > WcState (TRUE = data invalid)
     _45RIO3_EcState AT %I* : UINT; // DI-03 > InfoData > State (8 = OP)
+
+    // AI-01 (EPP5001-0002) = 45RIO4 - turntable SSI encoder - sheet 45.5.
+    //   Encoder SICK AHM36B-BBAJ012x12 (user, 2026-12-18): multiturn, SSI, Gray code, 4096 steps x 4096 turns.
+    //   Encoder SSI frame: 27 bits, MSB first: 12 turn bits, 14 step bits (MSB-aligned, the last 2 are 0),
+    //   1 error bit (SICK IM0100079, 3.1). EPP5001 defaults (Gray, 25-bit frame, 24 data bits) read the
+    //   first 24 bits, so Counter value = turns * 4096 + steps; the error bit is not read (verify on the bench).
+    //   Mounted on the drive pinion shaft (gearbox output), not on the slewing ring. Pinion 19 teeth, ring 123
+    //   teeth (user, 2026-12-18): 4096 * 123 / 19 = 26,516.2 counts per turntable turn (73.66 counts/deg).
+    //   The turntable turns 90 deg (Roller 5 <-> VTD), about 6,629 counts. Zero offset and counting direction
+    //   not confirmed; the encoder does not see the pinion / ring backlash. Copied raw by FC Inputs into
+    //   Control.Turn_Table.Inputs.Encoder_*; the turntable FB converts and validates.
+    _45RIO4_DATA_ERROR AT %I* : BOOL; // AI-01 > SSI Inputs > Status__Data error
+    _45RIO4_FRAME_ERROR AT %I* : BOOL; // AI-01 > SSI Inputs > Status__Frame error
+    _45RIO4_POWER_FAILURE AT %I* : BOOL; // AI-01 > SSI Inputs > Status__Power failure | always 0 unless CoE 8000:02 = 1
+    _45RIO4_SYNC_ERROR AT %I* : BOOL; // AI-01 > SSI Inputs > Status__Sync error
+    _45RIO4_TXPDO_STATE AT %I* : BOOL; // AI-01 > SSI Inputs > Status__TxPDO State (TRUE = data invalid)
+    _45RIO4_TXPDO_TOGGLE AT %I* : BOOL; // AI-01 > SSI Inputs > Status__TxPDO Toggle (toggles with new data)
+    _45RIO4_COUNTER_VALUE AT %I* : UDINT; // AI-01 > SSI Inputs > Counter value | encoder turns * 4096 + steps (raw, 0..16#FFFFFF)
+    _45RIO4_WcState AT %I* : BOOL; // AI-01 > WcState > WcState (TRUE = data invalid)
+    _45RIO4_EcState AT %I* : UINT; // AI-01 > InfoData > State (8 = OP)
 
     // DI-04 (EPP1008-0022) = 46RIO1 - carousel conveyors area sections 1 & 2 - sheet 46.1.
     _46RIO1_CH01 AT %I* : BOOL; // 46RIO1 CH01 | X01 | Not named in drawing rev D
@@ -258,12 +278,12 @@ VAR_GLOBAL
     // the standard PLC gets their state only through TwinSAFE logic outputs (IO_Safety).
     // Only diagnostics and standard (non-safe) data (EP1957, Euchner MBM) are declared here.
 
-    // FDI-01 (EP1918-0002) = 43SRIO1 - safe inputs - sheets 43.0-43.1.
+    // FDI-02 (EP1918-0002) = 43SRIO1 - safe inputs - sheets 43.0-43.1. (FDI-01 in the I/O tree is the local EL1918.)
     //   In1/In2: 43SC1 to overtravel upper (NC).
     //   In3/In4: 43SC2 to overtravel lower (NC).
     //   In5-In8: spare.
-    _43SRIO1_WcState AT %I* : BOOL; // FDI-01 > WcState > WcState (TRUE = data invalid)
-    _43SRIO1_EcState AT %I* : UINT; // FDI-01 > InfoData > State (8 = OP)
+    _43SRIO1_WcState AT %I* : BOOL; // FDI-02 (EP1918-0002) > WcState > WcState (TRUE = data invalid)
+    _43SRIO1_EcState AT %I* : UINT; // FDI-02 (EP1918-0002) > InfoData > State (8 = OP)
 
     // FDIO-01 (EP1957-0022) = 43SRIO2 - safe inputs / outputs - sheets 43.2-43.4.
     //   In1/In2: 43LC1 light curtain receiver OSSD1 / OSSD2 (SICK C4C-EV13530B10000), sheet 43.4.

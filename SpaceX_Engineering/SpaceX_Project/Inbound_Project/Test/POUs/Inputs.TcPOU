@@ -24,7 +24,7 @@ END_VAR
 Control.VTD.Motor.stProcessInput.aWord[1] := IO_VFDs.VTD_PI_01; // Status word
 Control.VTD.Motor.stProcessInput.aWord[2] := IO_VFDs.VTD_PI_02; // Actual speed
 Control.VTD.Motor.stProcessInput.aWord[3] := IO_VFDs.VTD_PI_03; // Status/main fault - subfault
-Control.VTD.Motor.stProcessInput.aWord[4] := IO_VFDs.VTD_PI_04; // Torque
+Control.VTD.Motor.stProcessInput.aWord[4] := IO_VFDs.VTD_PI_04; // Absolute apparent current (MOVISUITE), not torque
 Control.VTD.Motor.stProcessInput.aWord[5] := IO_VFDs.VTD_PI_05; // Digital inputs
 Control.VTD.Motor.stProcessInput.aWord[6] := IO_VFDs.VTD_PI_06; // Actual application mode
 Control.VTD.Motor.stProcessInput.aWord[7] := IO_VFDs.VTD_PI_07; // Actual position high word
@@ -192,6 +192,50 @@ Control.Pop_Up_Cnv[2].Motors.Transfer.stProcessInput.aWord[4] := IO_VFDs.PopUp2_
 Control.Pop_Up_Cnv[2].Motors.Transfer.stProcessInput.aWord[5] := IO_VFDs.PopUp2_Transfer_PI_05; // Digital inputs
 Control.Pop_Up_Cnv[2].Motors.Transfer.stProcessInput.bWcStateError := IO_VFDs.PopUp2_Transfer_WcState;
 Control.Pop_Up_Cnv[2].Motors.Transfer.stProcessInput.uiEcState := IO_VFDs.PopUp2_Transfer_EcState;
+{endregion}
+
+{region "PopUp 1 lift - C1701 (POPUP) process inputs (SEW MOVIKIT Velocity 5 PD)"}
+Control.Pop_Up_Cnv[1].Motors.Lift.stProcessInput.aWord[1] := IO_VFDs.PopUp1_Lift_PI_01; // Status word
+Control.Pop_Up_Cnv[1].Motors.Lift.stProcessInput.aWord[2] := IO_VFDs.PopUp1_Lift_PI_02; // Actual speed
+Control.Pop_Up_Cnv[1].Motors.Lift.stProcessInput.aWord[3] := IO_VFDs.PopUp1_Lift_PI_03; // Fault/subfault
+Control.Pop_Up_Cnv[1].Motors.Lift.stProcessInput.aWord[4] := IO_VFDs.PopUp1_Lift_PI_04; // Torque
+Control.Pop_Up_Cnv[1].Motors.Lift.stProcessInput.aWord[5] := IO_VFDs.PopUp1_Lift_PI_05; // Digital inputs
+Control.Pop_Up_Cnv[1].Motors.Lift.stProcessInput.bWcStateError := IO_VFDs.PopUp1_Lift_WcState;
+Control.Pop_Up_Cnv[1].Motors.Lift.stProcessInput.uiEcState := IO_VFDs.PopUp1_Lift_EcState;
+{endregion}
+
+{region "PopUp 2 lift - C1702 process inputs (SEW MOVIKIT Velocity 5 PD)"}
+Control.Pop_Up_Cnv[2].Motors.Lift.stProcessInput.aWord[1] := IO_VFDs.PopUp2_Lift_PI_01; // Status word
+Control.Pop_Up_Cnv[2].Motors.Lift.stProcessInput.aWord[2] := IO_VFDs.PopUp2_Lift_PI_02; // Actual speed
+Control.Pop_Up_Cnv[2].Motors.Lift.stProcessInput.aWord[3] := IO_VFDs.PopUp2_Lift_PI_03; // Fault/subfault
+Control.Pop_Up_Cnv[2].Motors.Lift.stProcessInput.aWord[4] := IO_VFDs.PopUp2_Lift_PI_04; // Torque
+Control.Pop_Up_Cnv[2].Motors.Lift.stProcessInput.aWord[5] := IO_VFDs.PopUp2_Lift_PI_05; // Digital inputs
+Control.Pop_Up_Cnv[2].Motors.Lift.stProcessInput.bWcStateError := IO_VFDs.PopUp2_Lift_WcState;
+Control.Pop_Up_Cnv[2].Motors.Lift.stProcessInput.uiEcState := IO_VFDs.PopUp2_Lift_EcState;
+{endregion}
+
+{region "Turntable - C1701 (TURNTABLE) process inputs (SEW MOVIKIT Velocity 5 PD)"}
+Control.Turn_Table.Motor.stProcessInput.aWord[1] := IO_VFDs.Turn_Table_PI_01; // Status word
+Control.Turn_Table.Motor.stProcessInput.aWord[2] := IO_VFDs.Turn_Table_PI_02; // Actual speed
+Control.Turn_Table.Motor.stProcessInput.aWord[3] := IO_VFDs.Turn_Table_PI_03; // Fault/subfault
+Control.Turn_Table.Motor.stProcessInput.aWord[4] := IO_VFDs.Turn_Table_PI_04; // Torque
+Control.Turn_Table.Motor.stProcessInput.aWord[5] := IO_VFDs.Turn_Table_PI_05; // Digital inputs
+Control.Turn_Table.Motor.stProcessInput.bWcStateError := IO_VFDs.Turn_Table_WcState;
+Control.Turn_Table.Motor.stProcessInput.uiEcState := IO_VFDs.Turn_Table_EcState;
+{endregion}
+
+{region "Turntable encoder - AI-01 (EPP5001-0002) = 45RIO4, SICK AHM36B SSI, raw"}
+// Copy only: Counter value = encoder turns * 4096 + steps (pinion shaft, pinion 19 / ring 123 teeth).
+// Zero offset and counting direction are not confirmed: the turntable FB converts and validates.
+Control.Turn_Table.Inputs.Encoder_Value_Raw := IO_RemoteModules._45RIO4_COUNTER_VALUE; // Counter value
+Control.Turn_Table.Inputs.Encoder_Status_Raw.0 := IO_RemoteModules._45RIO4_DATA_ERROR; // 6000:01 Data error
+Control.Turn_Table.Inputs.Encoder_Status_Raw.1 := IO_RemoteModules._45RIO4_FRAME_ERROR; // 6000:02 Frame error
+Control.Turn_Table.Inputs.Encoder_Status_Raw.2 := IO_RemoteModules._45RIO4_POWER_FAILURE; // 6000:03 Power failure
+Control.Turn_Table.Inputs.Encoder_Status_Raw.13 := IO_RemoteModules._45RIO4_SYNC_ERROR; // 6000:0E Sync error
+Control.Turn_Table.Inputs.Encoder_Status_Raw.14 := IO_RemoteModules._45RIO4_TXPDO_STATE; // 6000:0F TxPDO State
+Control.Turn_Table.Inputs.Encoder_Status_Raw.15 := IO_RemoteModules._45RIO4_TXPDO_TOGGLE; // 6000:10 TxPDO Toggle
+Control.Turn_Table.Inputs.Encoder_WcState_Error := IO_RemoteModules._45RIO4_WcState;
+Control.Turn_Table.Inputs.Encoder_EcState := IO_RemoteModules._45RIO4_EcState;
 {endregion}
 
 {region "Gate lock 44SD1 - Euchner MGB2 standard data (MBM-EC, non-safe)"}

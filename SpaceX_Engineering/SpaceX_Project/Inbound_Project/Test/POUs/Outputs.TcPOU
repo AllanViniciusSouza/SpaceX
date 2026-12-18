@@ -150,6 +150,33 @@ IO_VFDs.PopUp2_Transfer_PO_04 := Control.Pop_Up_Cnv[2].Motors.Transfer.aProcessO
 IO_VFDs.PopUp2_Transfer_PO_05 := Control.Pop_Up_Cnv[2].Motors.Transfer.aProcessOutput[5]; // Digital outputs
 {endregion}
 
+{region "PopUp 1 lift - C1701 (POPUP) process outputs (SEW MOVIKIT Velocity 5 PD)"}
+// No owner FB writes Motors.Lift.aProcessOutput yet: it stays 0 (no enable) until the popup FB exists.
+IO_VFDs.PopUp1_Lift_PO_01 := Control.Pop_Up_Cnv[1].Motors.Lift.aProcessOutput[1]; // Control word
+IO_VFDs.PopUp1_Lift_PO_02 := Control.Pop_Up_Cnv[1].Motors.Lift.aProcessOutput[2]; // Setpoint speed
+IO_VFDs.PopUp1_Lift_PO_03 := Control.Pop_Up_Cnv[1].Motors.Lift.aProcessOutput[3]; // Acceleration
+IO_VFDs.PopUp1_Lift_PO_04 := Control.Pop_Up_Cnv[1].Motors.Lift.aProcessOutput[4]; // Deceleration
+IO_VFDs.PopUp1_Lift_PO_05 := Control.Pop_Up_Cnv[1].Motors.Lift.aProcessOutput[5]; // Digital outputs
+{endregion}
+
+{region "PopUp 2 lift - C1702 process outputs (SEW MOVIKIT Velocity 5 PD)"}
+// No owner FB writes Motors.Lift.aProcessOutput yet: it stays 0 (no enable) until the popup FB exists.
+IO_VFDs.PopUp2_Lift_PO_01 := Control.Pop_Up_Cnv[2].Motors.Lift.aProcessOutput[1]; // Control word
+IO_VFDs.PopUp2_Lift_PO_02 := Control.Pop_Up_Cnv[2].Motors.Lift.aProcessOutput[2]; // Setpoint speed
+IO_VFDs.PopUp2_Lift_PO_03 := Control.Pop_Up_Cnv[2].Motors.Lift.aProcessOutput[3]; // Acceleration
+IO_VFDs.PopUp2_Lift_PO_04 := Control.Pop_Up_Cnv[2].Motors.Lift.aProcessOutput[4]; // Deceleration
+IO_VFDs.PopUp2_Lift_PO_05 := Control.Pop_Up_Cnv[2].Motors.Lift.aProcessOutput[5]; // Digital outputs
+{endregion}
+
+{region "Turntable - C1701 (TURNTABLE) process outputs (SEW MOVIKIT Velocity 5 PD)"}
+// No owner FB writes Turn_Table.Motor.aProcessOutput yet: it stays 0 (no enable) until the turntable FB exists.
+IO_VFDs.Turn_Table_PO_01 := Control.Turn_Table.Motor.aProcessOutput[1]; // Control word
+IO_VFDs.Turn_Table_PO_02 := Control.Turn_Table.Motor.aProcessOutput[2]; // Setpoint speed
+IO_VFDs.Turn_Table_PO_03 := Control.Turn_Table.Motor.aProcessOutput[3]; // Acceleration
+IO_VFDs.Turn_Table_PO_04 := Control.Turn_Table.Motor.aProcessOutput[4]; // Deceleration
+IO_VFDs.Turn_Table_PO_05 := Control.Turn_Table.Motor.aProcessOutput[5]; // Digital outputs
+{endregion}
+
 {region "Gate lock 44SD1 - Euchner MGB2 unlock bit and lamps (MBM-EC, non-safe)"}
 IO_RemoteModules._44SD1_M3_OUTPUT_BYTE_1 := BYTE_TO_USINT(Control.Gate_Lock.byLockControlRaw); // .0 LM_O_CL unlock, non-safe
 IO_RemoteModules._44SD1_M5_OUTPUT_BYTE_1 := BYTE_TO_USINT(Control.Gate_Lock.byLampsRaw); // White button lamps

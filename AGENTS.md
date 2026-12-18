@@ -97,8 +97,9 @@ Never invent process-data words or bit definitions.
 | Machine function | Drive | MOVIKIT module | Fieldbus profile | PLC communication FB |
 | --- | --- | --- | --- | --- |
 | VTD (vertical transfer device) | MOVIPRO MPX23A (22 kW) | MOVIKIT Positioning Drive | Standard 8 PD (PO/PI 1..8) | FB_SEW_Drive |
-| Turntable (carousel) | SEW MOVI-C | MOVIKIT Positioning Drive | 8 PD, confirm in MOVISUITE | FB_SEW_Drive, extended only after the external-position words are confirmed |
+| Turntable (carousel) | MOVIMOT flexible (MOVI-C) | MOVIKIT Velocity Drive (user decision 2026-12-18): 90 deg between two positions, stops on the position sensors | 5 PD basic profile (PO/PI 1..5) | FB_SEW_VelocityDrive |
 | Buffer conveyors, roller conveyors | MOVIMOT flexible (MOVI-C) | MOVIKIT Velocity Drive | 5 PD basic profile (PO/PI 1..5) | FB_SEW_VelocityDrive |
+| PopUp lifts (carousel) | MOVIMOT flexible (MOVI-C) | MOVIKIT Velocity Drive (user decision 2026-12-18): speed up to the Lift_Up / Lift_Down sensors | 5 PD basic profile (PO/PI 1..5) | FB_SEW_VelocityDrive |
 
 Process-data reference: SEW manual 33959862 "MOVIKIT Positioning, Velocity"
 (movikit_positioning_velocity_drive_.pdf), chapter 9. Words and bits marked
@@ -135,8 +136,9 @@ confirmed.
 ## Turntable
 
 The turntable encoder is connected to a remote I/O module on EtherCAT and is
-read by the PLC. The PLC must forward this position to the turntable drive
-(MOVIKIT Positioning Drive); the drive controls the position.
+read by the PLC. Decision 2026-12-18: the turntable drive runs MOVIKIT
+Velocity and stops on the position sensors. The PLC uses the encoder only for
+monitoring and the HMI and does not forward the position to the drive.
 
 Before implementing the turntable:
 
@@ -152,6 +154,21 @@ Before implementing the turntable:
 
 Never invent the encoder format or the process-data words that carry the
 position to the drive.
+
+Status 2026-12-18 (confirmed by the user):
+
+- Items 1 and 2: the encoder is a SICK AHM36B-BBAJ012x12 (multiturn, SSI,
+  Gray code, 4096 steps x 4096 turns), read by AI-01 (EPP5001-0002) = 45RIO4
+  (IO_RemoteModules._45RIO4_*). It is mounted on the drive pinion shaft
+  (gearbox output), not on the slewing ring.
+- Pinion 19 teeth, slewing ring 123 teeth: 4096 * 123 / 19 = 26,516.2 counts
+  per turntable turn. The turntable turns only 90 deg, between two positions
+  (receive from Roller 5 / send to the VTD), with 2 sensors at each position.
+- Sensors (user assumption 2026-12-18): at each position one "in position"
+  sensor and one "overtravel" sensor (Control.Turn_Table.Inputs).
+- Item 3 no longer applies (MOVIKIT Velocity, decision 2026-12-18).
+- Still open: zero offset, counting direction, SET and V/R wiring (sheet
+  45.5), the sensor channels (45RIO3?) and NC/NO.
 
 ## Buffer and roller conveyors
 
@@ -291,10 +308,11 @@ Do not put all drive logic directly inside MAIN.
 Existing SEW communication layers:
 
 FB_SEW_Drive
-    MOVIKIT Positioning Drive, Standard 8 PD (VTD, turntable).
+    MOVIKIT Positioning Drive, Standard 8 PD (VTD).
 
 FB_SEW_VelocityDrive
-    MOVIKIT Velocity Drive, 5 PD basic profile (buffer and roller conveyors).
+    MOVIKIT Velocity Drive, 5 PD basic profile (buffer and roller conveyors,
+    popup lifts, turntable).
 
 Both blocks only pack commands into PO words, decode PI words and supervise
 the communication (EtherCAT state, working counter, MOVIKIT handshake).

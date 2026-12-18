@@ -2,15 +2,23 @@
 <TcPlcObject Version="1.1.0.1">
   <DUT Name="Turn_Table_Inputs_DUT" Id="{e91c11f5-60a8-4b04-a1c8-4d131aa5fd01}">
     <Declaration><![CDATA[// Sensors of the turntable (Control.Turn_Table.Inputs). Written only by FC Inputs.
-// Encoder: SSI on the remote module "ENCODER (EPP5001-0002)" (candidate, AGENTS.md "Turntable").
-// Bit length, Gray/binary code, resolution, direction and status bits are NOT confirmed:
-// keep the values raw and never forward an invalid position to the drive.
+// Encoder: SICK AHM36B-BBAJ012x12 (SSI, Gray, 4096 steps x 4096 turns) on AI-01 (EPP5001-0002) = 45RIO4,
+// mounted on the drive pinion shaft (pinion 19 / ring 123 teeth). Zero offset and counting direction are
+// not confirmed: keep the values raw; the turntable FB converts and validates them.
+// Position sensors: 2 per position (user assumption 2026-12-18: one "in position", one "overtravel").
+// Channels (45RIO3?) and NC/NO are not confirmed: not mapped in FC Inputs yet.
 TYPE Turn_Table_Inputs_DUT :
 STRUCT
-	Encoder_Value_Raw:	UDINT;	// EPP5001 SSI value, raw (format to confirm)
-	Encoder_Status_Raw:	WORD;	// EPP5001 status, raw (width and bits to confirm)
+	Encoder_Value_Raw:	UDINT;	// EPP5001 Counter value: encoder turns * 4096 + steps (24 bit)
+	Encoder_Status_Raw:	WORD;	// EPP5001 status 6000:01..10: .0 Data error, .1 Frame error, .2 Power failure, .13 Sync error, .14 TxPDO State, .15 TxPDO Toggle
 	Encoder_WcState_Error:	BOOL;	// WcState of the encoder module (TRUE = data invalid)
 	Encoder_EcState:	UINT;	// InfoData.State of the encoder module (8 = OP)
+
+	// Position sensors (TRUE = sensor actuated; channel and NC/NO to confirm)
+	Position_Roller5:	BOOL;	// Turntable aligned to receive from Roller 5
+	Overtravel_Roller5:	BOOL;	// Overtravel beyond the Roller 5 position
+	Position_VTD:	BOOL;	// Turntable aligned to send to the VTD
+	Overtravel_VTD:	BOOL;	// Overtravel beyond the VTD position
 END_STRUCT
 END_TYPE
 ]]></Declaration>
