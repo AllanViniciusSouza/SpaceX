@@ -316,10 +316,14 @@ Example: 110203 Conveyor at the rear of VTD 3 on level 2
 {endregion}
 
 {region "Cyclic Error Checks"}
-    IF NOT Safety_OK THEN //11:1
-        Set_Bit_F(BIT_Number := 0,
-                    Variavel := Cnv_Control.Cnv_Errors.Error_Word_1);
-    END_IF;
+    // BENCH-TEST (2026-12-18): error 11:1 Safety is not latched on the test bench. The STO of the
+    // bench drives (FSoE) goes active at every E-stop / safety reset, and the latched error kept
+    // the conveyor in state 400. Safety_OK still removes the drive enable (region VFD) and the
+    // HMI shows "STO active". For production: remove the "// BENCH-TEST: " prefix below.
+    // BENCH-TEST: IF NOT Safety_OK THEN //11:1
+    // BENCH-TEST:     Set_Bit_F(BIT_Number := 0,
+    // BENCH-TEST:                 Variavel := Cnv_Control.Cnv_Errors.Error_Word_1);
+    // BENCH-TEST: END_IF;
     
     IF Cnv_Control.Motor.Error THEN
         Set_Bit_F(BIT_Number:= 0,

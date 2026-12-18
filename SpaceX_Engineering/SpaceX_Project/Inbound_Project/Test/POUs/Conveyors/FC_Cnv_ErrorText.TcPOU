@@ -1,0 +1,53 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FC_Cnv_ErrorText" Id="{fe4d3722-e61f-4321-b88d-e723ef2b11ae}" SpecialFunc="None">
+    <Declaration><![CDATA[// Operator text of the active error bits of a conveyor (Cnv_Errors_DUT of Buffer_Conveyor_FB /
+// EConveyor_FB), for the HMI (display only). Format "E<word>.<bit> meaning", several separated
+// by " | ". The meanings follow the error checks of the two FBs; other bits show only E<w>.<b>.
+FUNCTION FC_Cnv_ErrorText : STRING(250)
+VAR_INPUT
+    i_stErrors : Cnv_Errors_DUT;
+    i_sDriveDiag : STRING(120);    // FC_SEW_DriveDiagText of the conveyor drive, shown with E4.0
+END_VAR
+VAR
+    awWord : ARRAY[1..4] OF WORD;
+    iWord : INT;
+    iBit : INT;
+    sText : STRING(250);
+    sBit : STRING(200);
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[awWord[1] := i_stErrors.Error_Word_1;
+awWord[2] := i_stErrors.Error_Word_2;
+awWord[3] := i_stErrors.Error_Word_3;
+awWord[4] := i_stErrors.Error_Word_4;
+
+sText := '';
+FOR iWord := 1 TO 4 DO
+    FOR iBit := 0 TO 15 DO
+        IF (awWord[iWord] AND SHL(WORD#1, iBit)) <> 0 THEN
+            CASE iWord * 100 + iBit OF
+                100: sBit := 'E1.0 Safety: STO active (drive PI 1.1 = 0)';
+                101: sBit := 'E1.1 STOP pressed - press RESET';
+                203: sBit := 'E2.3 Transfer timeout (14:1)';
+                205: sBit := 'E2.5 Cannot transfer to that location (14:3)';
+                302: sBit := 'E3.2 Extractor not at the conveyor level';
+                303: sBit := 'E3.3 PROFINET interface error';
+                400: sBit := CONCAT(CONCAT('E4.0 Drive: ', i_sDriveDiag), ' (latched)');
+                401: sBit := 'E4.1 Safety stopper error';
+            ELSE
+                sBit := CONCAT(CONCAT('E', INT_TO_STRING(iWord)), CONCAT('.', INT_TO_STRING(iBit)));
+            END_CASE
+            IF sText <> '' THEN
+                sText := CONCAT(sText, ' | ');
+            END_IF
+            sText := CONCAT(sText, sBit);
+        END_IF
+    END_FOR
+END_FOR
+FC_Cnv_ErrorText := sText;
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

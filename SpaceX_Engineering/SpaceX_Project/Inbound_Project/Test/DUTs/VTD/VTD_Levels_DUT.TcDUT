@@ -3,6 +3,8 @@
   <DUT Name="VTD_Levels_DUT" Id="{5f410c75-c18e-4447-b226-6f73fd206573}">
     <Declaration><![CDATA[TYPE VTD_Levels_DUT :
 STRUCT
+	// SpaceX VTD: 6 levels, only Levels_LE[1..6] are used (pop-up SETTINGS, FC_VTD_HmiUpdateStatus).
+	// [7..8] kept from the legacy layout: Settings is PERSISTENT, a new array size would reset Settings.VTD.
 	Levels_LE:	ARRAY[1..8] OF REAL;
 END_STRUCT
 END_TYPE

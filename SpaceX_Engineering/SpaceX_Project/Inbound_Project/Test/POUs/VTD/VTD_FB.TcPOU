@@ -1414,10 +1414,15 @@ END_VAR]]></Declaration>
     END_CASE;
 
     //Cyclic error checks (signals available in SpaceX)
-    IF NOT Safety_OK THEN //SAFETY
-        Set_Bit_F(BIT_Number := 0,
-                  Variavel := VTD_Control.VTD_Errors.Error_Word_1);
-    END_IF;
+    // BENCH-TEST (2026-12-18): error 1.0 Safety is not latched on the test bench. The STO of the
+    // MOVIPRO (FSoE) goes active at every E-stop / safety reset, and the latched error kept the VTD
+    // in state 400. Safety_OK still removes the drive enable (region VFD), FB_VTD_Production
+    // blocks the jog until a new press and the HMI shows "STO active".
+    // For production: remove the "// BENCH-TEST: " prefix below.
+    // BENCH-TEST: IF NOT Safety_OK THEN //SAFETY
+    // BENCH-TEST:     Set_Bit_F(BIT_Number := 0,
+    // BENCH-TEST:               Variavel := VTD_Control.VTD_Errors.Error_Word_1);
+    // BENCH-TEST: END_IF;
 
     IF VTD_Control.Instruction.Stop THEN //HMI STOP
         Set_Bit_F(BIT_Number := 1,

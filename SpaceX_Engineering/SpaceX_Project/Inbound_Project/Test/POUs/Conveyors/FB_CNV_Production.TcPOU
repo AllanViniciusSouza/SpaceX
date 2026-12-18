@@ -17,7 +17,15 @@
 // (i_iTap, read by MAIN before FB_CNV_ManualPair resets it): mode, enable, jog, reset, stop.
 //
 // Safety_OK of each FB = drive status PI 1.1 "STO inactive" (STO through FSoE / TwinSAFE;
-// the standard PLC has no other safety status). FALSE latches error 11:1 until RESET.
+// the standard PLC has no other safety status). It removes the drive enable. On the test bench
+// the error 11:1 is not latched (BENCH-TEST in the FBs); instead a jog held while STO becomes
+// active, or while the device is in error, needs a new press (no automatic restart).
+// RESET: 1 s pulse to the selected device (FB reset + drive fault reset PO 1.8), so a drive
+// fault has time to clear before the error check of the FB runs again.
+//
+// Diagnosis: q_sAlarm = first production conveyor in error with the meaning of its error bits
+// (FC_Cnv_ErrorText) and the drive diagnosis (FC_SEW_DriveDiagText); shown by MAIN in the
+// message line of all screens. sLine1 / sLine2 = selected device.
 //
 // Settings: Settings.ECnv / Settings.LCnv[1..6] (PERSISTENT), edited in the pop-up SETTINGS of
 // the screen CNV (FB_CNV_SettingsHmi).
@@ -33,6 +41,8 @@ END_VAR
 VAR_OUTPUT
     q_bOwnerProduction : BOOL;                // TRUE = the production FBs own the drives
     q_stStatus : ST_HMI_CnvProdStatus;        // To GVL_HMI_CNV.stProdStatus
+    q_bAlarm : BOOL;                          // TRUE = a production conveyor is in error (only while owner)
+    q_sAlarm : STRING(250);                   // '<device> ERROR: <error bits> ...' of the first conveyor in error
 END_VAR
 VAR
     fbECnv : EConveyor_FB;
@@ -62,7 +72,16 @@ VAR
     bDriveSafetyOk : BOOL;
     sName : STRING(20);
     sMode : STRING(20);
-    sDrive : STRING(40);
+
+    // RESET pulse, jog re-arm, diagnosis
+    tpReset : TP;                             // 1 s reset pulse to the selected device
+    bDeviceStop : BOOL;                       // Selected device: STO active or in error
+    bJogBlocked : BOOL;                       // Jog needs a new press (no automatic restart)
+    abSettingsValid : ARRAY[0..6] OF BOOL;    // Speed, scaling and ramps > 0 in the settings
+    asDiag : ARRAY[0..6] OF STRING(120);      // Drive diagnosis per device (FC_SEW_DriveDiagText)
+END_VAR
+VAR CONSTANT
+    RESET_PULSE : TIME := T#1S;               // Long enough for the drive to clear a fault (PO 1.8)
 END_VAR
 ]]></Declaration>
     <Implementation>
@@ -77,6 +96,7 @@ rtModeDisabled(CLK := io_stCommand.bModeDisabled);
 rtModeManual(CLK := io_stCommand.bModeManual);
 rtModeSemi(CLK := io_stCommand.bModeSemi);
 rtModeAuto(CLK := io_stCommand.bModeAuto);
+tpReset(IN := io_stCommand.bReset, PT := RESET_PULSE);
 {endregion}
 
 {region "Safety status and motion of the drives"}
@@ -90,6 +110,20 @@ FOR i := 1 TO 6 DO
     bAnyMotorTurning := bAnyMotorTurning OR Control.LCnv[i].Motor.stProcessInput.aWord[1].4;
     bAnyMotionCommand := bAnyMotionCommand OR Control.LCnv[i].Motor.Forward OR Control.LCnv[i].Motor.Reverse;
 END_FOR
+
+// No automatic restart: after STO active or an error of the selected device, a jog held at that
+// moment needs a new press (both jog buttons released first).
+bDeviceStop := FALSE;
+IF iDevice = 0 THEN
+    bDeviceStop := NOT abSafetyOk[0] OR Control.ECnv.Error;
+ELSIF (iDevice >= 1) AND (iDevice <= 6) THEN
+    bDeviceStop := NOT abSafetyOk[iDevice] OR Control.LCnv[iDevice].Error;
+END_IF
+IF bDeviceStop THEN
+    bJogBlocked := TRUE;
+ELSIF NOT io_stCommand.bJogForward AND NOT io_stCommand.bJogBackward THEN
+    bJogBlocked := FALSE;
+END_IF
 {endregion}
 
 {region "Owner of the drives"}
@@ -114,14 +148,15 @@ q_bOwnerProduction := bOwnerProduction;
 
 {region "HMI commands -> Control.ECnv / Control.LCnv[n].Instruction"}
 // Jog, reset and stop act only on the selected device; the others get FALSE.
-Control.ECnv.Instruction.Foward := bOwnerProduction AND iDevice = 0 AND io_stCommand.bJogForward AND NOT io_stCommand.bJogBackward;
-Control.ECnv.Instruction.Backward := bOwnerProduction AND iDevice = 0 AND io_stCommand.bJogBackward AND NOT io_stCommand.bJogForward;
-Control.ECnv.Instruction.Reset := bOwnerProduction AND iDevice = 0 AND io_stCommand.bReset;
+// RESET is a 1 s pulse (tpReset); jog is blocked until a new press after STO / error (bJogBlocked).
+Control.ECnv.Instruction.Foward := bOwnerProduction AND iDevice = 0 AND io_stCommand.bJogForward AND NOT io_stCommand.bJogBackward AND NOT bJogBlocked;
+Control.ECnv.Instruction.Backward := bOwnerProduction AND iDevice = 0 AND io_stCommand.bJogBackward AND NOT io_stCommand.bJogForward AND NOT bJogBlocked;
+Control.ECnv.Instruction.Reset := bOwnerProduction AND iDevice = 0 AND tpReset.Q;
 Control.ECnv.Instruction.Stop := bOwnerProduction AND iDevice = 0 AND io_stCommand.bStop;
 FOR i := 1 TO 6 DO
-    Control.LCnv[i].Instruction.Foward := bOwnerProduction AND iDevice = i AND io_stCommand.bJogForward AND NOT io_stCommand.bJogBackward;
-    Control.LCnv[i].Instruction.Backward := bOwnerProduction AND iDevice = i AND io_stCommand.bJogBackward AND NOT io_stCommand.bJogForward;
-    Control.LCnv[i].Instruction.Reset := bOwnerProduction AND iDevice = i AND io_stCommand.bReset;
+    Control.LCnv[i].Instruction.Foward := bOwnerProduction AND iDevice = i AND io_stCommand.bJogForward AND NOT io_stCommand.bJogBackward AND NOT bJogBlocked;
+    Control.LCnv[i].Instruction.Backward := bOwnerProduction AND iDevice = i AND io_stCommand.bJogBackward AND NOT io_stCommand.bJogForward AND NOT bJogBlocked;
+    Control.LCnv[i].Instruction.Reset := bOwnerProduction AND iDevice = i AND tpReset.Q;
     Control.LCnv[i].Instruction.Stop := bOwnerProduction AND iDevice = i AND io_stCommand.bStop;
 END_FOR
 
@@ -205,18 +240,53 @@ ELSE
     sMode := CONCAT('Mode ', UINT_TO_STRING(uiMode));
 END_CASE
 
-IF iDevice < 0 THEN
-    sDrive := '';
-ELSIF NOT stDrive.bCommunicationOk THEN
-    sDrive := 'drive: no communication';
-ELSIF NOT bDriveSafetyOk THEN
-    sDrive := 'drive: STO active';
-ELSIF stDrive.bError THEN
-    sDrive := 'drive: fault';
-ELSIF stDrive.bMotorTurning THEN
-    sDrive := 'drive: turning';
-ELSE
-    sDrive := 'drive: ready';
+// Drive diagnosis of every device: what keeps the drive from moving (display only).
+abSettingsValid[0] := (Settings.ECnv.rSewSpeedPerUnit > 0.0) AND (Settings.ECnv.uiSewAcceleration > 0)
+                      AND (Settings.ECnv.uiSewDeceleration > 0) AND (Settings.ECnv.Manual_Speed > 0);
+asDiag[0] := FC_SEW_DriveDiagText(
+    i_bEtherCatOk := Control.ECnv.Motor.stStatus.bEtherCatOk,
+    i_uiEcState := Control.ECnv.Motor.stProcessInput.uiEcState,
+    i_bWcStateError := Control.ECnv.Motor.stProcessInput.bWcStateError,
+    i_bHandshakeError := Control.ECnv.Motor.stStatus.bHandshakeError,
+    i_bStoInactive := abSafetyOk[0],
+    i_bError := Control.ECnv.Motor.stStatus.bError,
+    i_byFaultCode := Control.ECnv.Motor.stStatus.byFaultCode,
+    i_bySubfaultCode := Control.ECnv.Motor.stStatus.bySubfaultCode,
+    i_bReady := Control.ECnv.Motor.stStatus.bReady,
+    i_bMotorTurning := Control.ECnv.Motor.stStatus.bMotorTurning,
+    i_bSettingsValid := abSettingsValid[0]);
+FOR i := 1 TO 6 DO
+    abSettingsValid[i] := (Settings.LCnv[i].rSewSpeedPerUnit > 0.0) AND (Settings.LCnv[i].uiSewAcceleration > 0)
+                          AND (Settings.LCnv[i].uiSewDeceleration > 0) AND (Settings.LCnv[i].Manual_Speed > 0);
+    asDiag[i] := FC_SEW_DriveDiagText(
+        i_bEtherCatOk := Control.LCnv[i].Motor.stStatus.bEtherCatOk,
+        i_uiEcState := Control.LCnv[i].Motor.stProcessInput.uiEcState,
+        i_bWcStateError := Control.LCnv[i].Motor.stProcessInput.bWcStateError,
+        i_bHandshakeError := Control.LCnv[i].Motor.stStatus.bHandshakeError,
+        i_bStoInactive := abSafetyOk[i],
+        i_bError := Control.LCnv[i].Motor.stStatus.bError,
+        i_byFaultCode := Control.LCnv[i].Motor.stStatus.byFaultCode,
+        i_bySubfaultCode := Control.LCnv[i].Motor.stStatus.bySubfaultCode,
+        i_bReady := Control.LCnv[i].Motor.stStatus.bReady,
+        i_bMotorTurning := Control.LCnv[i].Motor.stStatus.bMotorTurning,
+        i_bSettingsValid := abSettingsValid[i]);
+END_FOR
+
+// Alarm for the message line of all screens: first production conveyor in error.
+q_bAlarm := FALSE;
+q_sAlarm := '';
+IF bOwnerProduction THEN
+    IF Control.ECnv.Error THEN
+        q_bAlarm := TRUE;
+        q_sAlarm := CONCAT('Extractor ERROR: ', FC_Cnv_ErrorText(i_stErrors := Control.ECnv.Cnv_Errors, i_sDriveDiag := asDiag[0]));
+    END_IF
+    FOR i := 1 TO 6 DO
+        IF NOT q_bAlarm AND Control.LCnv[i].Error THEN
+            q_bAlarm := TRUE;
+            q_sAlarm := CONCAT(CONCAT('Buffer L', INT_TO_STRING(i)),
+                               CONCAT(' ERROR: ', FC_Cnv_ErrorText(i_stErrors := Control.LCnv[i].Cnv_Errors, i_sDriveDiag := asDiag[i])));
+        END_IF
+    END_FOR
 END_IF
 
 q_stStatus.bOwnerProduction := bOwnerProduction;
@@ -239,17 +309,14 @@ IF iDevice >= 0 THEN
     q_stStatus.sLine1 := CONCAT(q_stStatus.sLine1, CONCAT(' | ', CONCAT(sMode, CONCAT(' | state ', UINT_TO_STRING(uiState)))));
 END_IF
 
-IF iDevice >= 0 THEN
-    q_stStatus.sLine2 := CONCAT('Err W1..W4: ', WORD_TO_STRING(stErrors.Error_Word_1));
-    q_stStatus.sLine2 := CONCAT(q_stStatus.sLine2, CONCAT(' ', WORD_TO_STRING(stErrors.Error_Word_2)));
-    q_stStatus.sLine2 := CONCAT(q_stStatus.sLine2, CONCAT(' ', WORD_TO_STRING(stErrors.Error_Word_3)));
-    q_stStatus.sLine2 := CONCAT(q_stStatus.sLine2, CONCAT(' ', WORD_TO_STRING(stErrors.Error_Word_4)));
+// Line 2: meaning of the active error bits (latched, RESET) or the drive diagnosis.
+// The full text of the first conveyor in error is also in the message line (q_sAlarm).
+IF (iDevice >= 0) AND (iDevice <= 6) THEN
     IF bError THEN
-        q_stStatus.sLine2 := CONCAT(q_stStatus.sLine2, ' (ERROR - RESET) | ');
+        q_stStatus.sLine2 := CONCAT('ERROR: ', FC_Cnv_ErrorText(i_stErrors := stErrors, i_sDriveDiag := asDiag[iDevice]));
     ELSE
-        q_stStatus.sLine2 := CONCAT(q_stStatus.sLine2, ' | ');
+        q_stStatus.sLine2 := CONCAT('No error | drive: ', asDiag[iDevice]);
     END_IF
-    q_stStatus.sLine2 := CONCAT(q_stStatus.sLine2, sDrive);
 ELSE
     q_stStatus.sLine2 := 'Touch a conveyor tile to select it';
 END_IF

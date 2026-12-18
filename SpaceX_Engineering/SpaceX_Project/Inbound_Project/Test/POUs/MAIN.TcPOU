@@ -160,6 +160,18 @@ FC_VTD_HmiUpdateStatus(
     i_diActualPosition := Control.VTD.Motor.stStatus.diActualPosition,
     io_stStatus := GVL_HMI_VTD.stStatus);
 GVL_HMI_System.stStatus.bSafetyResetActive := tpSafetyReset.Q;
+// Message line of all screens: first the VTD error, then the first production conveyor in error
+// (meaning of the error bits + drive diagnosis); without error, the state of the VTD drive.
+IF fbVtdProduction.q_bAlarm THEN
+    GVL_HMI_System.stStatus.sMessage := fbVtdProduction.q_sAlarm;
+    GVL_HMI_System.stStatus.bMessageAlarm := TRUE;
+ELSIF fbCnvProduction.q_bAlarm THEN
+    GVL_HMI_System.stStatus.sMessage := fbCnvProduction.q_sAlarm;
+    GVL_HMI_System.stStatus.bMessageAlarm := TRUE;
+ELSE
+    GVL_HMI_System.stStatus.sMessage := CONCAT('No active error | VTD drive: ', fbVtdProduction.q_sDriveDiag);
+    GVL_HMI_System.stStatus.bMessageAlarm := FALSE;
+END_IF
 FC_Gate_HmiUpdateStatus(
     io_fbGateLock := fbGateLock,
     io_stStatus := GVL_HMI_Gates.stStatus);

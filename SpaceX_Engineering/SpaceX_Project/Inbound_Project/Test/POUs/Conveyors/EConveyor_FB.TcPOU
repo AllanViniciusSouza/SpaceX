@@ -299,9 +299,12 @@ ZZ = VTD Connected to
 
         500: // Manual / maintenance: hold-to-run jog
             IF Cnv_Control.Enabled THEN
-                // TODO: confirm the level interlock for SpaceX. TIA rule kept unchanged: the
-                //       extractor moves in manual only when VTD_Current_Level = Cnv_Settings.Cnv_Level.
-                IF VTD_Current_Level = Cnv_Settings.Cnv_Level THEN
+                // TODO: confirm the level interlock for SpaceX. TIA rule: the extractor moves in
+                //       manual only when VTD_Current_Level = Cnv_Settings.Cnv_Level.
+                // BENCH-TEST (2026-12-18): level interlock not active on the test bench - the VTD level
+                // detection does not exist there (Current_Level = 0), so the extractor could not jog.
+                // For production: remove the "// BENCH-TEST: " prefix of the IF, ELSE and END_IF below.
+                // BENCH-TEST: IF VTD_Current_Level = Cnv_Settings.Cnv_Level THEN
                     IF Cnv_Control.Instruction.Foward OR ((Cnv_Control.Instruction.Start_Transfer AND CNV_In_Out AND CNV1_2_Selected = 2)
                         OR (Cnv_Control.Instruction.Start_Transfer AND NOT CNV_In_Out (*SEND = 1*) AND CNV1_2_Selected = 1))
                     THEN
@@ -320,13 +323,13 @@ ZZ = VTD Connected to
                         Cnv_Control.Motor.Reverse := FALSE;
                         Cnv_Control.Running := FALSE;
                     END_IF;
-                ELSE
-                    // Added for SpaceX: no jog command left active outside the level.
-                    Cnv_Control.Motor.Speed := 0;
-                    Cnv_Control.Motor.Forward := FALSE;
-                    Cnv_Control.Motor.Reverse := FALSE;
-                    Cnv_Control.Running := FALSE;
-                END_IF;
+                // BENCH-TEST: ELSE
+                // BENCH-TEST:     // Added for SpaceX: no jog command left active outside the level.
+                // BENCH-TEST:     Cnv_Control.Motor.Speed := 0;
+                // BENCH-TEST:     Cnv_Control.Motor.Forward := FALSE;
+                // BENCH-TEST:     Cnv_Control.Motor.Reverse := FALSE;
+                // BENCH-TEST:     Cnv_Control.Running := FALSE;
+                // BENCH-TEST: END_IF;
             ELSE
                 // Added for SpaceX: enable removed in manual -> no motion command.
                 Cnv_Control.Motor.Speed := 0;
@@ -342,10 +345,14 @@ ZZ = VTD Connected to
 
 {region "Cyclic Error Checks"}
     // TIA used Safety_OK_Delayed here; SpaceX has one Safety_OK input.
-    IF NOT Safety_OK THEN //Safety
-        Set_Bit_F(BIT_Number := 0,
-                  Variavel := Cnv_Control.Cnv_Errors.Error_Word_1);
-    END_IF;
+    // BENCH-TEST (2026-12-18): error Safety (E1.0) is not latched on the test bench. The STO of the
+    // bench drives (FSoE) goes active at every E-stop / safety reset, and the latched error kept
+    // the extractor in state 400. Safety_OK still removes the drive enable (region VFD) and the
+    // HMI shows "STO active". For production: remove the "// BENCH-TEST: " prefix below.
+    // BENCH-TEST: IF NOT Safety_OK THEN //Safety
+    // BENCH-TEST:     Set_Bit_F(BIT_Number := 0,
+    // BENCH-TEST:               Variavel := Cnv_Control.Cnv_Errors.Error_Word_1);
+    // BENCH-TEST: END_IF;
 
     IF Cnv_Control.Motor.Error THEN //VFD
         Set_Bit_F(BIT_Number := 0,

@@ -1,0 +1,55 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FC_SEW_DriveDiagText" Id="{bb835941-85ca-4891-84a3-ea541227cfaf}" SpecialFunc="None">
+    <Declaration><![CDATA[// Short operator text of what keeps a SEW drive from moving, for the HMI (display only).
+// Works for MOVIKIT Velocity (5 PD) and MOVIKIT Positioning (8 PD): the inputs are the same
+// status bits. Source: SEW manual 33959862, chapter 9.5 - PI 1.0 ready, PI 1.1 "1" = STO
+// inactive, PI 1.4 motor turning, PI 1.8 error, PI 3 fault (high byte) / subfault (low byte).
+// Priority: EtherCAT, MOVIKIT handshake, drive fault, STO, settings, then turning / ready.
+FUNCTION FC_SEW_DriveDiagText : STRING(120)
+VAR_INPUT
+    i_bEtherCatOk : BOOL;          // EtherCAT OP and working counter valid (FB_SEW_*Drive status)
+    i_uiEcState : UINT;            // EtherCAT state of the box (1 INIT, 2 PREOP, 4 SAFEOP, 8 OP)
+    i_bWcStateError : BOOL;        // Working counter error of the box
+    i_bHandshakeError : BOOL;      // PI 1.15 did not follow PO 1.15 (FB_SEW_*Drive status)
+    i_bStoInactive : BOOL;         // PI 1.1
+    i_bError : BOOL;               // PI 1.8
+    i_byFaultCode : BYTE;          // PI 3 high byte
+    i_bySubfaultCode : BYTE;       // PI 3 low byte
+    i_bReady : BOOL;               // PI 1.0
+    i_bMotorTurning : BOOL;        // PI 1.4
+    i_bSettingsValid : BOOL;       // FALSE = speed, speed scaling or ramps = 0 in the settings
+END_VAR
+VAR
+    sText : STRING(120);
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF NOT i_bEtherCatOk THEN
+    sText := CONCAT('no EtherCAT: state ', UINT_TO_STRING(i_uiEcState AND 16#000F));
+    sText := CONCAT(sText, ' (8 = OP)');
+    IF i_bWcStateError THEN
+        sText := CONCAT(sText, ', working counter error');
+    END_IF
+ELSIF i_bHandshakeError THEN
+    sText := 'MOVIKIT handshake timeout: PI 1.15 does not follow PO 1.15';
+ELSIF i_bError THEN
+    sText := CONCAT('drive fault ', BYTE_TO_STRING(i_byFaultCode));
+    sText := CONCAT(sText, CONCAT('.', BYTE_TO_STRING(i_bySubfaultCode)));
+    sText := CONCAT(sText, ' (PI 3) - RESET');
+ELSIF NOT i_bStoInactive THEN
+    sText := 'STO active (PI 1.1 = 0): E-stop / TwinSAFE / FSoE, then SAFETY RESET';
+ELSIF NOT i_bSettingsValid THEN
+    sText := 'settings missing: speed or ramps = 0 - open SETTINGS';
+ELSIF i_bMotorTurning THEN
+    sText := 'turning';
+ELSIF i_bReady THEN
+    sText := 'ready';
+ELSE
+    sText := 'not ready (PI 1.0 = 0)';
+END_IF
+FC_SEW_DriveDiagText := sText;
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

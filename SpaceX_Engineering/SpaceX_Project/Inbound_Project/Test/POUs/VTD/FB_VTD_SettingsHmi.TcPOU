@@ -11,7 +11,8 @@
 //  - speeds in % (Manual, Teach, Creep, Slow, Slow calib., Loaded, Shuttle, Pallet, Empty, Dock)
 //    <= 120 %, because VTD_FB limits Motor_Speed to 120 %;
 //  - SEW_Speed_At_100pct 0..27305, so 120 % still fits in PO 2 (INT, user units);
-//  - Lowest_Level <= Highest_Level <= 8 (Teach_Values.Levels_LE[1..8]).
+//  - Lowest_Level <= Highest_Level <= 6: the SpaceX VTD has 6 levels (Teach_Values.Levels_LE[7..8]
+//    of the legacy DUT are not used and not shown on the pop-up).
 // Called by MAIN once per cycle.
 FUNCTION_BLOCK FB_VTD_SettingsHmi
 VAR_IN_OUT
@@ -29,7 +30,7 @@ END_VAR
 VAR CONSTANT
     MAX_SPEED_PCT : UINT := 120;              // VTD_FB: MIN(Motor_Speed, 120)
     MAX_SEW_SPEED_100PCT : INT := 27305;      // 27305 * 1.2 = 32766 <= INT
-    MAX_LEVEL : UINT := 8;                    // Teach_Values.Levels_LE[1..8]
+    MAX_LEVEL : UINT := 6;                    // SpaceX VTD: 6 levels (Levels_LE[7..8] not used)
 END_VAR
 ]]></Declaration>
     <Implementation>
@@ -66,7 +67,7 @@ IF rtSave.Q THEN
         OR io_stEdit.stSettings.SEW_Speed_At_100pct > MAX_SEW_SPEED_100PCT THEN
         sError := 'SEW speed at 100 % must be 0..27305 user units';
     ELSIF io_stEdit.stSettings.Highest_Level > MAX_LEVEL THEN
-        sError := 'highest level > 8';
+        sError := 'highest level > 6 (the VTD has 6 levels)';
     ELSIF io_stEdit.stSettings.Lowest_Level > io_stEdit.stSettings.Highest_Level THEN
         sError := 'lowest level > highest level';
     END_IF

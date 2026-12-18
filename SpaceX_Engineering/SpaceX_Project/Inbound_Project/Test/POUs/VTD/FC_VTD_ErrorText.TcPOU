@@ -1,0 +1,80 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FC_VTD_ErrorText" Id="{fb87fcdb-32e3-46fa-8ce0-d2a0b21f324d}" SpecialFunc="None">
+    <Declaration><![CDATA[// Operator text of the active error bits of the VTD (VTD_Errors_DUT of VTD_FB), for the HMI
+// (display only). Format "E<word>.<bit> meaning", several separated by " | ".
+// Active checks of VTD_FB today: E1.0 safety, E1.1 STOP, E2.7 / E2.8 limits, E4.7 drive.
+// The other meanings come from the legacy checks of VTD_FB (still commented); other bits show
+// only E<w>.<b>.
+FUNCTION FC_VTD_ErrorText : STRING(250)
+VAR_INPUT
+    i_stErrors : VTD_Errors_DUT;
+    i_sDriveDiag : STRING(120);    // FC_SEW_DriveDiagText of the VTD drive, shown with E4.7
+END_VAR
+VAR
+    awWord : ARRAY[1..5] OF WORD;
+    iWord : INT;
+    iBit : INT;
+    sText : STRING(250);
+    sBit : STRING(200);
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[awWord[1] := i_stErrors.Error_Word_1;
+awWord[2] := i_stErrors.Error_Word_2;
+awWord[3] := i_stErrors.Error_Word_3;
+awWord[4] := i_stErrors.Error_Word_4;
+awWord[5] := i_stErrors.Error_Word_5;
+
+sText := '';
+FOR iWord := 1 TO 5 DO
+    FOR iBit := 0 TO 15 DO
+        IF (awWord[iWord] AND SHL(WORD#1, iBit)) <> 0 THEN
+            CASE iWord * 100 + iBit OF
+                100: sBit := 'E1.0 Safety: STO active (drive PI 1.1 = 0)';
+                101: sBit := 'E1.1 STOP pressed - press RESET';
+                102: sBit := 'E1.2 Upper overtravel';
+                103: sBit := 'E1.3 Lower overtravel';
+                104: sBit := 'E1.4 Position above max height (21:5)';
+                105: sBit := 'E1.5 Position below min height (21:5)';
+                108: sBit := 'E1.8 Auto mode and not docked (22:1)';
+                109: sBit := 'E1.9 Auto mode without level detect (22:2)';
+                111: sBit := 'E1.11 Docking pins not retracted while moving (22:4)';
+                112: sBit := 'E1.12 Retract pins while docked (22:5)';
+                202: sBit := 'E2.2 Encoder difference too large';
+                203: sBit := 'E2.3 Lock pins extend timeout (24:2)';
+                204: sBit := 'E2.4 Lock pins retract timeout (24:3)';
+                207: sBit := 'E2.7 Top limit reached (24:6)';
+                208: sBit := 'E2.8 Bottom limit reached (24:7)';
+                303: sBit := 'E3.3 Shuttle interlock timeout / PROFINET error';
+                304: sBit := 'E3.4 Linear encoder (LE) error';
+                305: sBit := 'E3.5 Absolute encoder (AE) error';
+                306: sBit := 'E3.6 VTD moving without command';
+                400: sBit := 'E4.0 Drive error while running';
+                401: sBit := 'E4.1 LE error while running';
+                402: sBit := 'E4.2 AE error while running';
+                403: sBit := 'E4.3 Docking pin sensors extended and retracted (25:4)';
+                404: sBit := 'E4.4 Lower limit only (25:5)';
+                405: sBit := 'E4.5 Upper limit only (25:6)';
+                406: sBit := 'E4.6 Upper and lower limit (25:7)';
+                407: sBit := CONCAT(CONCAT('E4.7 Drive: ', i_sDriveDiag), ' (latched)');
+                411: sBit := 'E4.11 Level detect timeout';
+                500: sBit := 'E5.0 Chain slack 1';
+                501: sBit := 'E5.1 Chain slack 2';
+                502: sBit := 'E5.2 Chain slack 3';
+                503: sBit := 'E5.3 Chain slack 4';
+            ELSE
+                sBit := CONCAT(CONCAT('E', INT_TO_STRING(iWord)), CONCAT('.', INT_TO_STRING(iBit)));
+            END_CASE
+            IF sText <> '' THEN
+                sText := CONCAT(sText, ' | ');
+            END_IF
+            sText := CONCAT(sText, sBit);
+        END_IF
+    END_FOR
+END_FOR
+FC_VTD_ErrorText := sText;
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

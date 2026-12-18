@@ -15,7 +15,15 @@
 // motion command (region "VFD" of VTD_FB).
 //
 // Safety_OK of VTD_FB = drive status PI 1.1 "STO inactive" (STO of the MOVIPRO through FSoE /
-// CSA31A; the standard PLC has no other safety status). FALSE latches error 1.0 until RESET.
+// CSA31A; the standard PLC has no other safety status). It removes the drive enable. On the test
+// bench the error 1.0 is not latched (BENCH-TEST in VTD_FB); instead a jog held while STO becomes
+// active, or while the VTD is in error, needs a new press (no automatic restart).
+// RESET: 1 s pulse (VTD_FB reset + drive fault reset PO 1.8), so a drive fault has time to clear
+// before the error check of VTD_FB runs again.
+//
+// Diagnosis: q_sAlarm = meaning of the active error bits (FC_VTD_ErrorText) with the drive
+// diagnosis; q_sDriveDiag = what keeps the drive from moving (FC_SEW_DriveDiagText). MAIN shows
+// them in the message line of all screens.
 //
 // Settings: Settings.VTD (PERSISTENT), edited in the pop-up SETTINGS of the screen VTD.
 //
@@ -23,6 +31,11 @@
 FUNCTION_BLOCK FB_VTD_Production
 VAR_IN_OUT
     io_stCommand : ST_HMI_VtdCommand;         // GVL_HMI_VTD.stCommand
+END_VAR
+VAR_OUTPUT
+    q_bAlarm : BOOL;                          // TRUE = VTD in error (Control.VTD.Error)
+    q_sAlarm : STRING(250);                   // 'VTD ERROR: <error bits>'
+    q_sDriveDiag : STRING(120);               // Drive diagnosis of the MOVIPRO
 END_VAR
 VAR
     fbVTD : VTD_FB;
@@ -32,6 +45,12 @@ VAR
     rtModeSemi : R_TRIG;
     rtModeAuto : R_TRIG;
     bSafetyOk : BOOL;
+    tpReset : TP;                             // 1 s reset pulse
+    bJogBlocked : BOOL;                       // Jog needs a new press (no automatic restart)
+    bSettingsValid : BOOL;                    // Speed at 100 %, ramp and manual speed > 0
+END_VAR
+VAR CONSTANT
+    RESET_PULSE : TIME := T#1S;               // Long enough for the drive to clear a fault (PO 1.8)
 END_VAR
 ]]></Declaration>
     <Implementation>
@@ -40,6 +59,7 @@ rtEnable(CLK := io_stCommand.bEnableToggle);
 rtModeManual(CLK := io_stCommand.bModeManual);
 rtModeSemi(CLK := io_stCommand.bModeSemi);
 rtModeAuto(CLK := io_stCommand.bModeAuto);
+tpReset(IN := io_stCommand.bReset, PT := RESET_PULSE);
 
 // PI 1.1 "STO inactive": bit access on the raw status word (Inputs), as in FB_SEW_Drive.
 // Bit access on a function result (UINT_TO_WORD(...).n) does not compile.
@@ -47,9 +67,17 @@ bSafetyOk := Control.VTD.Motor.stProcessInput.aWord[1].1;
 {endregion}
 
 {region "HMI commands -> Control.VTD.Instruction"}
-Control.VTD.Instruction.Manual_Up := io_stCommand.bJogUp AND NOT io_stCommand.bJogDown;
-Control.VTD.Instruction.Manual_Down := io_stCommand.bJogDown AND NOT io_stCommand.bJogUp;
-Control.VTD.Instruction.Reset := io_stCommand.bReset;
+// No automatic restart: after STO active or a VTD error, a jog held at that moment needs a new
+// press (both jog buttons released first).
+IF NOT bSafetyOk OR Control.VTD.Error THEN
+    bJogBlocked := TRUE;
+ELSIF NOT io_stCommand.bJogUp AND NOT io_stCommand.bJogDown THEN
+    bJogBlocked := FALSE;
+END_IF
+
+Control.VTD.Instruction.Manual_Up := io_stCommand.bJogUp AND NOT io_stCommand.bJogDown AND NOT bJogBlocked;
+Control.VTD.Instruction.Manual_Down := io_stCommand.bJogDown AND NOT io_stCommand.bJogUp AND NOT bJogBlocked;
+Control.VTD.Instruction.Reset := tpReset.Q;
 Control.VTD.Instruction.Stop := io_stCommand.bStop;
 IF rtModeManual.Q THEN Control.VTD.Instruction.Mode_Change := 1; END_IF
 IF rtModeSemi.Q THEN Control.VTD.Instruction.Mode_Change := 2; END_IF
@@ -89,6 +117,30 @@ ELSIF Control.VTD.Motor_Down AND NOT Control.VTD.Motor_UP THEN
     GVL_HMI_VTD.stStatus.iSetpoint_pct := -UINT_TO_INT(Control.VTD.Motor_Speed);
 ELSE
     GVL_HMI_VTD.stStatus.iSetpoint_pct := 0;
+END_IF
+{endregion}
+
+{region "Diagnosis: drive state and meaning of the error bits"}
+bSettingsValid := (Settings.VTD.SEW_Speed_At_100pct > 0) AND (Settings.VTD.SEW_Ramp_At_100pct > 0)
+                  AND (Settings.VTD.Manual_Speed > 0);
+q_sDriveDiag := FC_SEW_DriveDiagText(
+    i_bEtherCatOk := Control.VTD.Motor.stStatus.bEtherCatOk,
+    i_uiEcState := Control.VTD.Motor.stProcessInput.uiEcState,
+    i_bWcStateError := Control.VTD.Motor.stProcessInput.bWcStateError,
+    i_bHandshakeError := Control.VTD.Motor.stStatus.bHandshakeError,
+    i_bStoInactive := bSafetyOk,
+    i_bError := Control.VTD.Motor.stStatus.bError,
+    i_byFaultCode := Control.VTD.Motor.stStatus.byFaultCode,
+    i_bySubfaultCode := Control.VTD.Motor.stStatus.bySubfaultCode,
+    i_bReady := Control.VTD.Motor.stStatus.bReady,
+    i_bMotorTurning := Control.VTD.Motor.stStatus.bMotorTurning,
+    i_bSettingsValid := bSettingsValid);
+
+q_bAlarm := Control.VTD.Error;
+IF Control.VTD.Error THEN
+    q_sAlarm := CONCAT('VTD ERROR: ', FC_VTD_ErrorText(i_stErrors := Control.VTD.VTD_Errors, i_sDriveDiag := q_sDriveDiag));
+ELSE
+    q_sAlarm := '';
 END_IF
 {endregion}
 ]]></ST>
