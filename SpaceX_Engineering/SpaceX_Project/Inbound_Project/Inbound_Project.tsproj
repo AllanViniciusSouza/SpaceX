@@ -2,6 +2,15 @@
 <TcSmProject xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.beckhoff.com/schemas/2012/07/TcSmProject" TcSmVersion="1.0" TcVersion="3.1.4026.26">
 	<DataTypes>
 		<DataType>
+			<Name GUID="{53AB2BCA-C5AB-B7CE-D17C-430953A42679}" IecBaseType="true" AutoDeleteType="true">ARRAY [0..127] OF BYTE</Name>
+			<BitSize>1024</BitSize>
+			<BaseType GUID="{18071995-0000-0000-0000-000000000001}">BYTE</BaseType>
+			<ArrayInfo>
+				<LBound>0</LBound>
+				<Elements>128</Elements>
+			</ArrayInfo>
+		</DataType>
+		<DataType>
 			<Name GUID="{C7179B92-BD8E-352C-BFA9-A6C36FD2744B}" IecBaseType="true" AutoDeleteType="true">ARRAY [0..19] OF BYTE</Name>
 			<BitSize>160</BitSize>
 			<BaseType GUID="{18071995-0000-0000-0000-000000000001}">BYTE</BaseType>
@@ -893,19 +902,104 @@
 		</System>
 		<Plc>
 			<Project GUID="{9FC4491B-0E85-4425-B370-092DAE68032D}" Name="Test" PrjFilePath="Test\Test.plcproj" TmcFilePath="Test\Test.tmc" ReloadTmc="true" AmsPort="851" FileArchiveSettings="#x000e" SymbolicMapping="true">
-				<Instance Id="#x08502000" TcSmClass="TComPlcObjDef" KeepUnrestoredLinks="2" TmcHash="{49D97618-7D29-179E-D08B-4FA8AE336DCB}" TmcPath="Test\Test.tmc">
+				<Instance Id="#x08502000" TcSmClass="TComPlcObjDef" KeepUnrestoredLinks="2" TmcHash="{412BADE3-3131-54CA-8490-BDFE387E96D4}" TmcPath="Test\Test.tmc">
 					<Name>Test Instance</Name>
 					<CLSID ClassFactory="TcPlc30">{08500001-0000-0000-F000-000000000064}</CLSID>
 					<Vars VarGrpType="2" AreaNo="1">
 						<Name>PlcTask Outputs</Name>
 						<Var>
-							<Name>IO_Cards.LM3_16_SET_RESET</Name>
-							<Comment><![CDATA[ DO-01 CH01 | Wire 26.01 | Relay 26CR1]]></Comment>
-							<Type>BOOL</Type>
+							<Name>IO_BarcodeReaders.BCR1_LATCH_ERROR_CLEAR</Name>
+							<Comment><![CDATA[ barcode-reader1 > Slot 13 Latch and Error Clear Control Bits | .1 Result Data Latch (HS), .7 Error Clear (0 -> 1)]]></Comment>
+							<Type>BYTE</Type>
 						</Var>
 						<Var>
-							<Name>IO_Cards._50K50_BEACON_INDICATOR_RED</Name>
-							<Comment><![CDATA[ DO-01 CH04 | Wire 26.04 | Relay 26CR4]]></Comment>
+							<Name>IO_BarcodeReaders.BCR1_OPERATION_REQUEST</Name>
+							<Comment><![CDATA[ barcode-reader1 > Slot 14 Operation Instruction Control Bits | .0 Read Request (1 read, 0 stop), .1 Preset, .2 Register Preset Data, .3 Tune, .4 BLOAD]]></Comment>
+							<Type>BYTE</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR1_COMPLETION_CLEAR</Name>
+							<Comment><![CDATA[ barcode-reader1 > Slot 15 Completion Clear Control Bits | .0 Read Complete Clear, .1 Preset, .2 Register Preset Data, .3 Tune, .4 BLOAD, .7 EXT. Request]]></Comment>
+							<Type>BYTE</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR1_BANK_NUMBER</Name>
+							<Comment><![CDATA[ barcode-reader1 > Slot 16 Parameter Bank Number | 1..16 for read / tune; other value = alternate reading]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR1_USER_DATA_SIZE</Name>
+							<Comment><![CDATA[ barcode-reader1 > Slot 17 > User Data Size | reserved: preset data not used]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR2_LATCH_ERROR_CLEAR</Name>
+							<Comment><![CDATA[ barcode-reader2 > Slot 13 Latch and Error Clear Control Bits | .1 Result Data Latch (HS), .7 Error Clear (0 -> 1)]]></Comment>
+							<Type>BYTE</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR2_OPERATION_REQUEST</Name>
+							<Comment><![CDATA[ barcode-reader2 > Slot 14 Operation Instruction Control Bits | .0 Read Request (1 read, 0 stop), .1 Preset, .2 Register Preset Data, .3 Tune, .4 BLOAD]]></Comment>
+							<Type>BYTE</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR2_COMPLETION_CLEAR</Name>
+							<Comment><![CDATA[ barcode-reader2 > Slot 15 Completion Clear Control Bits | .0 Read Complete Clear, .1 Preset, .2 Register Preset Data, .3 Tune, .4 BLOAD, .7 EXT. Request]]></Comment>
+							<Type>BYTE</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR1_USER_DATA</Name>
+							<Comment><![CDATA[ barcode-reader1 > Slot 17 > User Data | reserved: preset data not used]]></Comment>
+							<Type GUID="{53AB2BCA-C5AB-B7CE-D17C-430953A42679}">ARRAY [0..127] OF BYTE</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR2_BANK_NUMBER</Name>
+							<Comment><![CDATA[ barcode-reader2 > Slot 16 Parameter Bank Number | 1..16 for read / tune; other value = alternate reading]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR2_USER_DATA_SIZE</Name>
+							<Comment><![CDATA[ barcode-reader2 > Slot 17 > User Data Size | reserved: preset data not used]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR2_USER_DATA</Name>
+							<Comment><![CDATA[ barcode-reader2 > Slot 17 > User Data | reserved: preset data not used]]></Comment>
+							<Type GUID="{53AB2BCA-C5AB-B7CE-D17C-430953A42679}">ARRAY [0..127] OF BYTE</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR3_LATCH_ERROR_CLEAR</Name>
+							<Comment><![CDATA[ barcode-reader3 > Slot 13 Latch and Error Clear Control Bits | .1 Result Data Latch (HS), .7 Error Clear (0 -> 1)]]></Comment>
+							<Type>BYTE</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR3_OPERATION_REQUEST</Name>
+							<Comment><![CDATA[ barcode-reader3 > Slot 14 Operation Instruction Control Bits | .0 Read Request (1 read, 0 stop), .1 Preset, .2 Register Preset Data, .3 Tune, .4 BLOAD]]></Comment>
+							<Type>BYTE</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR3_COMPLETION_CLEAR</Name>
+							<Comment><![CDATA[ barcode-reader3 > Slot 15 Completion Clear Control Bits | .0 Read Complete Clear, .1 Preset, .2 Register Preset Data, .3 Tune, .4 BLOAD, .7 EXT. Request]]></Comment>
+							<Type>BYTE</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR3_BANK_NUMBER</Name>
+							<Comment><![CDATA[ barcode-reader3 > Slot 16 Parameter Bank Number | 1..16 for read / tune; other value = alternate reading]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR3_USER_DATA_SIZE</Name>
+							<Comment><![CDATA[ barcode-reader3 > Slot 17 > User Data Size | reserved: preset data not used]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR3_USER_DATA</Name>
+							<Comment><![CDATA[ barcode-reader3 > Slot 17 > User Data | reserved: preset data not used]]></Comment>
+							<Type GUID="{53AB2BCA-C5AB-B7CE-D17C-430953A42679}">ARRAY [0..127] OF BYTE</Type>
+						</Var>
+						<Var>
+							<Name>IO_Cards.LM3_16_SET_RESET</Name>
+							<Comment><![CDATA[ DO-01 CH01 | Wire 26.01 | Relay 26CR1]]></Comment>
 							<Type>BOOL</Type>
 						</Var>
 						<Var>
@@ -916,6 +1010,16 @@
 						<Var>
 							<Name>IO_Cards._50K50_BEACON_BUZZER</Name>
 							<Comment><![CDATA[ DO-01 CH03 | Wire 26.03 | Relay 26CR3]]></Comment>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>IO_Cards._50K50_BEACON_INDICATOR_RED</Name>
+							<Comment><![CDATA[ DO-01 CH04 | Wire 26.04 | Relay 26CR4]]></Comment>
+							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>IO_Cards._50K50_BEACON_INDICATOR_BLUE</Name>
+							<Comment><![CDATA[ DO-01 CH05 | Wire 26.05 | Relay 26CR5]]></Comment>
 							<Type>BOOL</Type>
 						</Var>
 						<Var>
@@ -1261,13 +1365,109 @@
 							<Type>USINT</Type>
 						</Var>
 						<Var>
-							<Name>IO_RemoteModules.Animation1_1</Name>
-							<Comment><![CDATA[TURCK]]></Comment>
+							<Name>IO_RemoteModules._40RIO1_BASIC_DXP_OUTPUTS</Name>
+							<Comment><![CDATA[ turck > Basic > Outputs > IOL - DXP | reserved, not written: .1/.3/.5/.7 DXP outputs C0..C3 (pin 2)]]></Comment>
 							<Type>BYTE</Type>
 						</Var>
 						<Var>
-							<Name>IO_RemoteModules.Color1_1</Name>
-							<Type>BYTE</Type>
+							<Name>IO_RemoteModules._40BL1_ANIMATION</Name>
+							<Comment><![CDATA[ turck > Light 1 (WLS15P (Run Mode)) > Outputs > Animation | see Animation table]]></Comment>
+							<Type>USINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._40BL1_COLOR_1</Name>
+							<Comment><![CDATA[ turck > Light 1 (WLS15P (Run Mode)) > Outputs > Color_1 | see Color table]]></Comment>
+							<Type>USINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._40BL1_COLOR_1_INTENSITY</Name>
+							<Comment><![CDATA[ turck > Light 1 (WLS15P (Run Mode)) > Outputs > Color 1 Intensity | see Intensity table]]></Comment>
+							<Type>USINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._40BL1_SPEED</Name>
+							<Comment><![CDATA[ turck > Light 1 (WLS15P (Run Mode)) > Outputs > Speed | see Speed table]]></Comment>
+							<Type>USINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._40BL1_PULSE_PATTERN</Name>
+							<Comment><![CDATA[ turck > Light 1 (WLS15P (Run Mode)) > Outputs > Pulse Pattern | see Pulse Pattern table]]></Comment>
+							<Type>USINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._40BL1_COLOR_2</Name>
+							<Comment><![CDATA[ turck > Light 1 (WLS15P (Run Mode)) > Outputs > Color 2 | two-color animations, see Color table]]></Comment>
+							<Type>USINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._40BL1_COLOR_2_INTENSITY</Name>
+							<Comment><![CDATA[ turck > Light 1 (WLS15P (Run Mode)) > Outputs > Color 2 Intensity | see Intensity table]]></Comment>
+							<Type>USINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._40BL1_SCROLL_BOUNCE_STYLE</Name>
+							<Comment><![CDATA[ turck > Light 1 (WLS15P (Run Mode)) > Outputs > Scroll/Bounce Style | 0 Solid, 1 Tail, 2 Ripple]]></Comment>
+							<Type>USINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._40BL1_PERCENT_WIDTH_COLOR_1</Name>
+							<Comment><![CDATA[ turck > Light 1 (WLS15P (Run Mode)) > Outputs > Percent Width of Color 1 | 1..100 % (0 is outside the GSDML range)]]></Comment>
+							<Type>USINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._40BL1_DIRECTION</Name>
+							<Comment><![CDATA[ turck > Light 1 (WLS15P (Run Mode)) > Outputs > Direction | 0 Up, 1 Down]]></Comment>
+							<Type>USINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._40BL2_ANIMATION</Name>
+							<Comment><![CDATA[ turck > Light 2 (WLS15P (Run Mode)) > Outputs > Animation | see Animation table]]></Comment>
+							<Type>USINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._40BL2_COLOR_1</Name>
+							<Comment><![CDATA[ turck > Light 2 (WLS15P (Run Mode)) > Outputs > Color_1 | see Color table]]></Comment>
+							<Type>USINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._40BL2_COLOR_1_INTENSITY</Name>
+							<Comment><![CDATA[ turck > Light 2 (WLS15P (Run Mode)) > Outputs > Color 1 Intensity | see Intensity table]]></Comment>
+							<Type>USINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._40BL2_SPEED</Name>
+							<Comment><![CDATA[ turck > Light 2 (WLS15P (Run Mode)) > Outputs > Speed | see Speed table]]></Comment>
+							<Type>USINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._40BL2_PULSE_PATTERN</Name>
+							<Comment><![CDATA[ turck > Light 2 (WLS15P (Run Mode)) > Outputs > Pulse Pattern | see Pulse Pattern table]]></Comment>
+							<Type>USINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._40BL2_COLOR_2</Name>
+							<Comment><![CDATA[ turck > Light 2 (WLS15P (Run Mode)) > Outputs > Color 2 | two-color animations, see Color table]]></Comment>
+							<Type>USINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._40BL2_COLOR_2_INTENSITY</Name>
+							<Comment><![CDATA[ turck > Light 2 (WLS15P (Run Mode)) > Outputs > Color 2 Intensity | see Intensity table]]></Comment>
+							<Type>USINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._40BL2_SCROLL_BOUNCE_STYLE</Name>
+							<Comment><![CDATA[ turck > Light 2 (WLS15P (Run Mode)) > Outputs > Scroll/Bounce Style | 0 Solid, 1 Tail, 2 Ripple]]></Comment>
+							<Type>USINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._40BL2_PERCENT_WIDTH_COLOR_1</Name>
+							<Comment><![CDATA[ turck > Light 2 (WLS15P (Run Mode)) > Outputs > Percent Width of Color 1 | 1..100 % (0 is outside the GSDML range)]]></Comment>
+							<Type>USINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._40BL2_DIRECTION</Name>
+							<Comment><![CDATA[ turck > Light 2 (WLS15P (Run Mode)) > Outputs > Direction | 0 Up, 1 Down]]></Comment>
+							<Type>USINT</Type>
 						</Var>
 						<Var>
 							<Name>IO_Safety.ErrorAcknowledgement</Name>
@@ -1726,14 +1926,384 @@
 							<Comment><![CDATA[ PO 5, 16#6000:05 - Digital outputs]]></Comment>
 							<Type>UINT</Type>
 						</Var>
-						<Var>
-							<Name>IO_Cards._50K50_BEACON_INDICATOR_BLUE</Name>
-							<Comment><![CDATA[ DO-01 CH05 | Wire 26.05 | Relay 26CR5]]></Comment>
-							<Type>BOOL</Type>
-						</Var>
 					</Vars>
 					<Vars VarGrpType="1">
 						<Name>PlcTask Inputs</Name>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR1_HANDSHAKE_STATUS</Name>
+							<Comment><![CDATA[ barcode-reader1 > Slot 1 Handshake and General Error Status Bits | .0 Error, .1 Result Data Available (HS), .2 Result Data Strobe (HS), .6 Buffer Overflow Error, .7 General Error]]></Comment>
+							<Type>BYTE</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR1_BUSY_STATUS</Name>
+							<Comment><![CDATA[ barcode-reader1 > Slot 2 BUSY Status Bits | .0 BUSY, .1 TRG BUSY, .2 LOCK BUSY, .3 MODE BUSY, .4 ERR BUSY, .6 READY]]></Comment>
+							<Type>BYTE</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR1_COMPLETION_STATUS</Name>
+							<Comment><![CDATA[ barcode-reader1 > Slot 3 Completion Status Bits | .0 Read Complete, .1 Preset Complete, .2 Register Preset Data Complete, .3 Tune Complete, .4 BLOAD Complete, .7 EXT. Request Complete]]></Comment>
+							<Type>BYTE</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR1_ERROR_STATUS</Name>
+							<Comment><![CDATA[ barcode-reader1 > Slot 4 Error Status Bits | .0 Read Failure, .1 Preset Failure, .2 Register Preset Data Failure, .3 Tune Failure, .4 BLOAD Failure, .7 EXT. Request Failure]]></Comment>
+							<Type>BYTE</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR1_PnIoBoxState</Name>
+							<Comment><![CDATA[ barcode-reader1 > PnIoBoxState (0 = no error)]]></Comment>
+							<Type>WORD</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR1_PnIoBoxDiag</Name>
+							<Comment><![CDATA[ barcode-reader1 > PnIoBoxDiag]]></Comment>
+							<Type>WORD</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR1_TERMINAL_STATUS</Name>
+							<Comment><![CDATA[ barcode-reader1 > Slot 5 Terminal Status Bits | .0 IN1, .1 IN2, .2 IN3, .4 OUT1, .5 OUT2, .6 OUT3, .7 OUT4]]></Comment>
+							<Type>BYTE</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR1_UNSTABLE_STATUS</Name>
+							<Comment><![CDATA[ barcode-reader1 > Slot 6 Unstable Read Status Bits | 1 = unstable: .0 any, .1 Matching Level, .2 ISO/IEC 15415, .3 AIM DPM, .4 SAE AS9132, .5 ISO/IEC 15416]]></Comment>
+							<Type>BYTE</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR1_MATCHING_LEVEL</Name>
+							<Comment><![CDATA[ barcode-reader1 > Slot 7 > Matching Level | 0..100]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR1_GRADE_ISO15415</Name>
+							<Comment><![CDATA[ barcode-reader1 > Slot 7 > ISO/IEC 15415 Grade | 4 A, 3 B, 2 C, 1 D, 0 F]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR1_GRADE_AIM_DPM</Name>
+							<Comment><![CDATA[ barcode-reader1 > Slot 7 > ISO/IEC TR 29158 (AIM DPM-1-2006) Grade | 4 A .. 0 F]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR1_GRADE_ISO15416</Name>
+							<Comment><![CDATA[ barcode-reader1 > Slot 7 > ISO/IEC 15416 Grade | 4 A .. 0 F]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR1_READ_RESULT_CODE</Name>
+							<Comment><![CDATA[ barcode-reader1 > Slot 8 > Read Result Code | 0 OK, 201 read error, 202 compare error (manual p. 144)]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR1_PRESET_RESULT_CODE</Name>
+							<Comment><![CDATA[ barcode-reader1 > Slot 8 > Preset Result Code]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR1_REGISTER_PRESET_RESULT_CODE</Name>
+							<Comment><![CDATA[ barcode-reader1 > Slot 8 > Register Preset Data Result Code]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR2_HANDSHAKE_STATUS</Name>
+							<Comment><![CDATA[ barcode-reader2 > Slot 1 Handshake and General Error Status Bits | .0 Error, .1 Result Data Available (HS), .2 Result Data Strobe (HS), .6 Buffer Overflow Error, .7 General Error]]></Comment>
+							<Type>BYTE</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR2_BUSY_STATUS</Name>
+							<Comment><![CDATA[ barcode-reader2 > Slot 2 BUSY Status Bits | .0 BUSY, .1 TRG BUSY, .2 LOCK BUSY, .3 MODE BUSY, .4 ERR BUSY, .6 READY]]></Comment>
+							<Type>BYTE</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR1_TUNE_RESULT_CODE</Name>
+							<Comment><![CDATA[ barcode-reader1 > Slot 8 > Tune Result Code | 210 / 213 tuning failed]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR1_BLOAD_RESULT_CODE</Name>
+							<Comment><![CDATA[ barcode-reader1 > Slot 8 > Bload Result Code]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR1_EXT_REQUEST_RESULT_CODE</Name>
+							<Comment><![CDATA[ barcode-reader1 > Slot 8 > EXT. Request Result Code | read started by the IN terminal]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR2_COMPLETION_STATUS</Name>
+							<Comment><![CDATA[ barcode-reader2 > Slot 3 Completion Status Bits | .0 Read Complete, .1 Preset Complete, .2 Register Preset Data Complete, .3 Tune Complete, .4 BLOAD Complete, .7 EXT. Request Complete]]></Comment>
+							<Type>BYTE</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR1_GENERAL_ERROR_CODE</Name>
+							<Comment><![CDATA[ barcode-reader1 > Slot 8 > General Error Code | valid while HANDSHAKE_STATUS.7]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR1_SLAVE_ID</Name>
+							<Comment><![CDATA[ barcode-reader1 > Slot 8 > Slave ID | 0..31]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR1_RESULT_DATA_READY_COUNT</Name>
+							<Comment><![CDATA[ barcode-reader1 > Slot 9 > Result Data Ready Count | 0..65535, wraps to 0]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR2_ERROR_STATUS</Name>
+							<Comment><![CDATA[ barcode-reader2 > Slot 4 Error Status Bits | .0 Read Failure, .1 Preset Failure, .2 Register Preset Data Failure, .3 Tune Failure, .4 BLOAD Failure, .7 EXT. Request Failure]]></Comment>
+							<Type>BYTE</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR1_RESULT_DATA_UPDATE_COUNT</Name>
+							<Comment><![CDATA[ barcode-reader1 > Slot 9 > Result Data Update Count | 0..65535, wraps to 0]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR1_TRIGGER_INPUT_COUNT</Name>
+							<Comment><![CDATA[ barcode-reader1 > Slot 9 > Trigger Input Count for Master]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR1_RESULT_DATA_SIZE</Name>
+							<Comment><![CDATA[ barcode-reader1 > Slot 9 > Result Data Size | bytes used in RESULT_DATA]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR2_TERMINAL_STATUS</Name>
+							<Comment><![CDATA[ barcode-reader2 > Slot 5 Terminal Status Bits | .0 IN1, .1 IN2, .2 IN3, .4 OUT1, .5 OUT2, .6 OUT3, .7 OUT4]]></Comment>
+							<Type>BYTE</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR2_UNSTABLE_STATUS</Name>
+							<Comment><![CDATA[ barcode-reader2 > Slot 6 Unstable Read Status Bits | 1 = unstable: .0 any, .1 Matching Level, .2 ISO/IEC 15415, .3 AIM DPM, .4 SAE AS9132, .5 ISO/IEC 15416]]></Comment>
+							<Type>BYTE</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR2_PnIoBoxState</Name>
+							<Comment><![CDATA[ barcode-reader2 > PnIoBoxState (0 = no error)]]></Comment>
+							<Type>WORD</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR2_PnIoBoxDiag</Name>
+							<Comment><![CDATA[ barcode-reader2 > PnIoBoxDiag]]></Comment>
+							<Type>WORD</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR2_MATCHING_LEVEL</Name>
+							<Comment><![CDATA[ barcode-reader2 > Slot 7 > Matching Level | 0..100]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR2_GRADE_ISO15415</Name>
+							<Comment><![CDATA[ barcode-reader2 > Slot 7 > ISO/IEC 15415 Grade | 4 A, 3 B, 2 C, 1 D, 0 F]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR2_GRADE_AIM_DPM</Name>
+							<Comment><![CDATA[ barcode-reader2 > Slot 7 > ISO/IEC TR 29158 (AIM DPM-1-2006) Grade | 4 A .. 0 F]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR2_GRADE_ISO15416</Name>
+							<Comment><![CDATA[ barcode-reader2 > Slot 7 > ISO/IEC 15416 Grade | 4 A .. 0 F]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR2_READ_RESULT_CODE</Name>
+							<Comment><![CDATA[ barcode-reader2 > Slot 8 > Read Result Code | 0 OK, 201 read error, 202 compare error (manual p. 144)]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR2_PRESET_RESULT_CODE</Name>
+							<Comment><![CDATA[ barcode-reader2 > Slot 8 > Preset Result Code]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR2_REGISTER_PRESET_RESULT_CODE</Name>
+							<Comment><![CDATA[ barcode-reader2 > Slot 8 > Register Preset Data Result Code]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR2_TUNE_RESULT_CODE</Name>
+							<Comment><![CDATA[ barcode-reader2 > Slot 8 > Tune Result Code | 210 / 213 tuning failed]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR2_BLOAD_RESULT_CODE</Name>
+							<Comment><![CDATA[ barcode-reader2 > Slot 8 > Bload Result Code]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR2_EXT_REQUEST_RESULT_CODE</Name>
+							<Comment><![CDATA[ barcode-reader2 > Slot 8 > EXT. Request Result Code | read started by the IN terminal]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR2_GENERAL_ERROR_CODE</Name>
+							<Comment><![CDATA[ barcode-reader2 > Slot 8 > General Error Code | valid while HANDSHAKE_STATUS.7]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR2_SLAVE_ID</Name>
+							<Comment><![CDATA[ barcode-reader2 > Slot 8 > Slave ID | 0..31]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR2_RESULT_DATA_READY_COUNT</Name>
+							<Comment><![CDATA[ barcode-reader2 > Slot 9 > Result Data Ready Count | 0..65535, wraps to 0]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR2_RESULT_DATA_UPDATE_COUNT</Name>
+							<Comment><![CDATA[ barcode-reader2 > Slot 9 > Result Data Update Count | 0..65535, wraps to 0]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR2_TRIGGER_INPUT_COUNT</Name>
+							<Comment><![CDATA[ barcode-reader2 > Slot 9 > Trigger Input Count for Master]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR1_RESULT_DATA</Name>
+							<Comment><![CDATA[ barcode-reader1 > Slot 9 > Result Data | ASCII, CR terminator by default, 'ERROR' on read failure]]></Comment>
+							<Type GUID="{53AB2BCA-C5AB-B7CE-D17C-430953A42679}">ARRAY [0..127] OF BYTE</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR2_RESULT_DATA_SIZE</Name>
+							<Comment><![CDATA[ barcode-reader2 > Slot 9 > Result Data Size | bytes used in RESULT_DATA]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR2_RESULT_DATA</Name>
+							<Comment><![CDATA[ barcode-reader2 > Slot 9 > Result Data | ASCII, CR terminator by default, 'ERROR' on read failure]]></Comment>
+							<Type GUID="{53AB2BCA-C5AB-B7CE-D17C-430953A42679}">ARRAY [0..127] OF BYTE</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR3_PnIoBoxState</Name>
+							<Comment><![CDATA[ barcode-reader3 > PnIoBoxState (0 = no error)]]></Comment>
+							<Type>WORD</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR3_PnIoBoxDiag</Name>
+							<Comment><![CDATA[ barcode-reader3 > PnIoBoxDiag]]></Comment>
+							<Type>WORD</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR3_HANDSHAKE_STATUS</Name>
+							<Comment><![CDATA[ barcode-reader3 > Slot 1 Handshake and General Error Status Bits | .0 Error, .1 Result Data Available (HS), .2 Result Data Strobe (HS), .6 Buffer Overflow Error, .7 General Error]]></Comment>
+							<Type>BYTE</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR3_BUSY_STATUS</Name>
+							<Comment><![CDATA[ barcode-reader3 > Slot 2 BUSY Status Bits | .0 BUSY, .1 TRG BUSY, .2 LOCK BUSY, .3 MODE BUSY, .4 ERR BUSY, .6 READY]]></Comment>
+							<Type>BYTE</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR3_COMPLETION_STATUS</Name>
+							<Comment><![CDATA[ barcode-reader3 > Slot 3 Completion Status Bits | .0 Read Complete, .1 Preset Complete, .2 Register Preset Data Complete, .3 Tune Complete, .4 BLOAD Complete, .7 EXT. Request Complete]]></Comment>
+							<Type>BYTE</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR3_ERROR_STATUS</Name>
+							<Comment><![CDATA[ barcode-reader3 > Slot 4 Error Status Bits | .0 Read Failure, .1 Preset Failure, .2 Register Preset Data Failure, .3 Tune Failure, .4 BLOAD Failure, .7 EXT. Request Failure]]></Comment>
+							<Type>BYTE</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR3_TERMINAL_STATUS</Name>
+							<Comment><![CDATA[ barcode-reader3 > Slot 5 Terminal Status Bits | .0 IN1, .1 IN2, .2 IN3, .4 OUT1, .5 OUT2, .6 OUT3, .7 OUT4]]></Comment>
+							<Type>BYTE</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR3_UNSTABLE_STATUS</Name>
+							<Comment><![CDATA[ barcode-reader3 > Slot 6 Unstable Read Status Bits | 1 = unstable: .0 any, .1 Matching Level, .2 ISO/IEC 15415, .3 AIM DPM, .4 SAE AS9132, .5 ISO/IEC 15416]]></Comment>
+							<Type>BYTE</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR3_MATCHING_LEVEL</Name>
+							<Comment><![CDATA[ barcode-reader3 > Slot 7 > Matching Level | 0..100]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR3_GRADE_ISO15415</Name>
+							<Comment><![CDATA[ barcode-reader3 > Slot 7 > ISO/IEC 15415 Grade | 4 A, 3 B, 2 C, 1 D, 0 F]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR3_GRADE_AIM_DPM</Name>
+							<Comment><![CDATA[ barcode-reader3 > Slot 7 > ISO/IEC TR 29158 (AIM DPM-1-2006) Grade | 4 A .. 0 F]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR3_GRADE_ISO15416</Name>
+							<Comment><![CDATA[ barcode-reader3 > Slot 7 > ISO/IEC 15416 Grade | 4 A .. 0 F]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR3_READ_RESULT_CODE</Name>
+							<Comment><![CDATA[ barcode-reader3 > Slot 8 > Read Result Code | 0 OK, 201 read error, 202 compare error (manual p. 144)]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR3_PRESET_RESULT_CODE</Name>
+							<Comment><![CDATA[ barcode-reader3 > Slot 8 > Preset Result Code]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR3_REGISTER_PRESET_RESULT_CODE</Name>
+							<Comment><![CDATA[ barcode-reader3 > Slot 8 > Register Preset Data Result Code]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR3_TUNE_RESULT_CODE</Name>
+							<Comment><![CDATA[ barcode-reader3 > Slot 8 > Tune Result Code | 210 / 213 tuning failed]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR3_BLOAD_RESULT_CODE</Name>
+							<Comment><![CDATA[ barcode-reader3 > Slot 8 > Bload Result Code]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR3_EXT_REQUEST_RESULT_CODE</Name>
+							<Comment><![CDATA[ barcode-reader3 > Slot 8 > EXT. Request Result Code | read started by the IN terminal]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR3_GENERAL_ERROR_CODE</Name>
+							<Comment><![CDATA[ barcode-reader3 > Slot 8 > General Error Code | valid while HANDSHAKE_STATUS.7]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR3_SLAVE_ID</Name>
+							<Comment><![CDATA[ barcode-reader3 > Slot 8 > Slave ID | 0..31]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR3_RESULT_DATA_READY_COUNT</Name>
+							<Comment><![CDATA[ barcode-reader3 > Slot 9 > Result Data Ready Count | 0..65535, wraps to 0]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR3_RESULT_DATA_UPDATE_COUNT</Name>
+							<Comment><![CDATA[ barcode-reader3 > Slot 9 > Result Data Update Count | 0..65535, wraps to 0]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR3_TRIGGER_INPUT_COUNT</Name>
+							<Comment><![CDATA[ barcode-reader3 > Slot 9 > Trigger Input Count for Master]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR3_RESULT_DATA_SIZE</Name>
+							<Comment><![CDATA[ barcode-reader3 > Slot 9 > Result Data Size | bytes used in RESULT_DATA]]></Comment>
+							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_BarcodeReaders.BCR3_RESULT_DATA</Name>
+							<Comment><![CDATA[ barcode-reader3 > Slot 9 > Result Data | ASCII, CR terminator by default, 'ERROR' on read failure]]></Comment>
+							<Type GUID="{53AB2BCA-C5AB-B7CE-D17C-430953A42679}">ARRAY [0..127] OF BYTE</Type>
+						</Var>
 						<Var>
 							<Name>IO_Cards.REDUNDANCY_OK_8PS1</Name>
 							<Comment><![CDATA[ DI-01 CH01 | Wire 24.01 | 8RS1 redundancy OK]]></Comment>
@@ -1997,14 +2567,14 @@ FDI-01 (EL1918) - SAFETY INPUTS 23.0-6]]></Comment>
 							<Type>BOOL</Type>
 						</Var>
 						<Var>
-							<Name>IO_RemoteModules._45RIO2_CH01</Name>
-							<Comment><![CDATA[ 45RIO2 CH01 | X01 | Not named in drawing rev D]]></Comment>
-							<Type>BOOL</Type>
-						</Var>
-						<Var>
 							<Name>IO_RemoteModules._45RIO1_EcState</Name>
 							<Comment><![CDATA[ DI-01 > InfoData > State (8 = OP)]]></Comment>
 							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._45RIO2_CH01</Name>
+							<Comment><![CDATA[ 45RIO2 CH01 | X01 | Not named in drawing rev D]]></Comment>
+							<Type>BOOL</Type>
 						</Var>
 						<Var>
 							<Name>IO_RemoteModules._45RIO2_CH02</Name>
@@ -2047,14 +2617,14 @@ FDI-01 (EL1918) - SAFETY INPUTS 23.0-6]]></Comment>
 							<Type>BOOL</Type>
 						</Var>
 						<Var>
-							<Name>IO_RemoteModules._45RIO2_EcState</Name>
-							<Comment><![CDATA[ DI-02 > InfoData > State (8 = OP)]]></Comment>
-							<Type>UINT</Type>
-						</Var>
-						<Var>
 							<Name>IO_RemoteModules._45RIO3_CH01</Name>
 							<Comment><![CDATA[ 45RIO3 CH01 | X01 | Not named in drawing rev D]]></Comment>
 							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._45RIO2_EcState</Name>
+							<Comment><![CDATA[ DI-02 > InfoData > State (8 = OP)]]></Comment>
+							<Type>UINT</Type>
 						</Var>
 						<Var>
 							<Name>IO_RemoteModules._45RIO3_CH02</Name>
@@ -2097,14 +2667,14 @@ FDI-01 (EL1918) - SAFETY INPUTS 23.0-6]]></Comment>
 							<Type>BOOL</Type>
 						</Var>
 						<Var>
-							<Name>IO_RemoteModules._46RIO1_CH01</Name>
-							<Comment><![CDATA[ 46RIO1 CH01 | X01 | Not named in drawing rev D]]></Comment>
-							<Type>BOOL</Type>
-						</Var>
-						<Var>
 							<Name>IO_RemoteModules._45RIO3_EcState</Name>
 							<Comment><![CDATA[ DI-03 > InfoData > State (8 = OP)]]></Comment>
 							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._46RIO1_CH01</Name>
+							<Comment><![CDATA[ 46RIO1 CH01 | X01 | Not named in drawing rev D]]></Comment>
+							<Type>BOOL</Type>
 						</Var>
 						<Var>
 							<Name>IO_RemoteModules._46RIO1_CH02</Name>
@@ -2147,14 +2717,14 @@ FDI-01 (EL1918) - SAFETY INPUTS 23.0-6]]></Comment>
 							<Type>BOOL</Type>
 						</Var>
 						<Var>
-							<Name>IO_RemoteModules._46RIO1_EcState</Name>
-							<Comment><![CDATA[ DI-04 > InfoData > State (8 = OP)]]></Comment>
-							<Type>UINT</Type>
-						</Var>
-						<Var>
 							<Name>IO_RemoteModules._46RIO2_CH01</Name>
 							<Comment><![CDATA[ 46RIO2 CH01 | X01 | Not named in drawing rev D]]></Comment>
 							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._46RIO1_EcState</Name>
+							<Comment><![CDATA[ DI-04 > InfoData > State (8 = OP)]]></Comment>
+							<Type>UINT</Type>
 						</Var>
 						<Var>
 							<Name>IO_RemoteModules._46RIO2_CH02</Name>
@@ -2197,14 +2767,14 @@ FDI-01 (EL1918) - SAFETY INPUTS 23.0-6]]></Comment>
 							<Type>BOOL</Type>
 						</Var>
 						<Var>
-							<Name>IO_RemoteModules._46RIO3_CH01</Name>
-							<Comment><![CDATA[ 46RIO3 CH01 | X01 | Not named in drawing rev D]]></Comment>
-							<Type>BOOL</Type>
-						</Var>
-						<Var>
 							<Name>IO_RemoteModules._46RIO2_EcState</Name>
 							<Comment><![CDATA[ DI-05 > InfoData > State (8 = OP)]]></Comment>
 							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._46RIO3_CH01</Name>
+							<Comment><![CDATA[ 46RIO3 CH01 | X01 | Not named in drawing rev D]]></Comment>
+							<Type>BOOL</Type>
 						</Var>
 						<Var>
 							<Name>IO_RemoteModules._46RIO3_CH02</Name>
@@ -2247,14 +2817,14 @@ FDI-01 (EL1918) - SAFETY INPUTS 23.0-6]]></Comment>
 							<Type>BOOL</Type>
 						</Var>
 						<Var>
-							<Name>IO_RemoteModules._46RIO3_EcState</Name>
-							<Comment><![CDATA[ DI-06 > InfoData > State (8 = OP)]]></Comment>
-							<Type>UINT</Type>
-						</Var>
-						<Var>
 							<Name>IO_RemoteModules._46RIO4_CH01</Name>
 							<Comment><![CDATA[ 46RIO4 CH01 | X01 | Not named in drawing rev D]]></Comment>
 							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._46RIO3_EcState</Name>
+							<Comment><![CDATA[ DI-06 > InfoData > State (8 = OP)]]></Comment>
+							<Type>UINT</Type>
 						</Var>
 						<Var>
 							<Name>IO_RemoteModules._46RIO4_CH02</Name>
@@ -2297,14 +2867,14 @@ FDI-01 (EL1918) - SAFETY INPUTS 23.0-6]]></Comment>
 							<Type>BOOL</Type>
 						</Var>
 						<Var>
-							<Name>IO_RemoteModules._46RIO5_CH01</Name>
-							<Comment><![CDATA[ 46RIO5 CH01 | X01 | Not named in drawing rev D]]></Comment>
-							<Type>BOOL</Type>
-						</Var>
-						<Var>
 							<Name>IO_RemoteModules._46RIO4_EcState</Name>
 							<Comment><![CDATA[ DI-07 > InfoData > State (8 = OP)]]></Comment>
 							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._46RIO5_CH01</Name>
+							<Comment><![CDATA[ 46RIO5 CH01 | X01 | Not named in drawing rev D]]></Comment>
+							<Type>BOOL</Type>
 						</Var>
 						<Var>
 							<Name>IO_RemoteModules._46RIO5_CH02</Name>
@@ -2347,14 +2917,14 @@ FDI-01 (EL1918) - SAFETY INPUTS 23.0-6]]></Comment>
 							<Type>BOOL</Type>
 						</Var>
 						<Var>
-							<Name>IO_RemoteModules._46RIO5_EcState</Name>
-							<Comment><![CDATA[ DI-08 > InfoData > State (8 = OP)]]></Comment>
-							<Type>UINT</Type>
-						</Var>
-						<Var>
 							<Name>IO_RemoteModules._46RIO6_CH01</Name>
 							<Comment><![CDATA[ 46RIO6 CH01 | X01 | Not named in drawing rev D]]></Comment>
 							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._46RIO5_EcState</Name>
+							<Comment><![CDATA[ DI-08 > InfoData > State (8 = OP)]]></Comment>
+							<Type>UINT</Type>
 						</Var>
 						<Var>
 							<Name>IO_RemoteModules._46RIO6_CH02</Name>
@@ -2397,14 +2967,14 @@ FDI-01 (EL1918) - SAFETY INPUTS 23.0-6]]></Comment>
 							<Type>BOOL</Type>
 						</Var>
 						<Var>
-							<Name>IO_RemoteModules._46RIO7_CH01</Name>
-							<Comment><![CDATA[ 46RIO7 CH01 | X01 | Not named in drawing rev D]]></Comment>
-							<Type>BOOL</Type>
-						</Var>
-						<Var>
 							<Name>IO_RemoteModules._46RIO6_EcState</Name>
 							<Comment><![CDATA[ DI-09 > InfoData > State (8 = OP)]]></Comment>
 							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._46RIO7_CH01</Name>
+							<Comment><![CDATA[ 46RIO7 CH01 | X01 | Not named in drawing rev D]]></Comment>
+							<Type>BOOL</Type>
 						</Var>
 						<Var>
 							<Name>IO_RemoteModules._46RIO7_CH02</Name>
@@ -2447,14 +3017,14 @@ FDI-01 (EL1918) - SAFETY INPUTS 23.0-6]]></Comment>
 							<Type>BOOL</Type>
 						</Var>
 						<Var>
-							<Name>IO_RemoteModules._46RIO7_EcState</Name>
-							<Comment><![CDATA[ DI-10 > InfoData > State (8 = OP)]]></Comment>
-							<Type>UINT</Type>
-						</Var>
-						<Var>
 							<Name>IO_RemoteModules.LEFT_LOCKING_PINS_EXTENDED</Name>
 							<Comment><![CDATA[ 47RIO1 CH01 | M12-1 pin 4 | From left locking pins extended proximity sensors]]></Comment>
 							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._46RIO7_EcState</Name>
+							<Comment><![CDATA[ DI-10 > InfoData > State (8 = OP)]]></Comment>
+							<Type>UINT</Type>
 						</Var>
 						<Var>
 							<Name>IO_RemoteModules.RIGHT_LOCKING_PINS_EXTENDED</Name>
@@ -2477,14 +3047,14 @@ FDI-01 (EL1918) - SAFETY INPUTS 23.0-6]]></Comment>
 							<Type>BOOL</Type>
 						</Var>
 						<Var>
-							<Name>IO_RemoteModules.LEVEL_DETECT_1_SENSOR</Name>
-							<Comment><![CDATA[ 47RIO2 CH01 | X01 | Level detect 1 sensor]]></Comment>
-							<Type>BOOL</Type>
-						</Var>
-						<Var>
 							<Name>IO_RemoteModules._47RIO1_EcState</Name>
 							<Comment><![CDATA[ DIO-01 > InfoData > State (8 = OP)]]></Comment>
 							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules.LEVEL_DETECT_1_SENSOR</Name>
+							<Comment><![CDATA[ 47RIO2 CH01 | X01 | Level detect 1 sensor]]></Comment>
+							<Type>BOOL</Type>
 						</Var>
 						<Var>
 							<Name>IO_RemoteModules.LEVEL_DETECT_2_SENSOR</Name>
@@ -2567,14 +3137,14 @@ FDI-01 (EL1918) - SAFETY INPUTS 23.0-6]]></Comment>
 							<Type>BOOL</Type>
 						</Var>
 						<Var>
-							<Name>IO_RemoteModules._47RIO2_EcState</Name>
-							<Comment><![CDATA[ DI-11 > InfoData > State (8 = OP)]]></Comment>
-							<Type>UINT</Type>
-						</Var>
-						<Var>
 							<Name>IO_RemoteModules.BUFFER_L1_SAFETY_STOPPER_UPPER_SENSOR</Name>
 							<Comment><![CDATA[ 48RIO1 CH01 | M12-1 pin 4 | Safety stopper upper sensor]]></Comment>
 							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._47RIO2_EcState</Name>
+							<Comment><![CDATA[ DI-11 > InfoData > State (8 = OP)]]></Comment>
+							<Type>UINT</Type>
 						</Var>
 						<Var>
 							<Name>IO_RemoteModules.BUFFER_L1_SAFETY_STOPPER_LOWER_SENSOR</Name>
@@ -2597,14 +3167,14 @@ FDI-01 (EL1918) - SAFETY INPUTS 23.0-6]]></Comment>
 							<Type>BOOL</Type>
 						</Var>
 						<Var>
-							<Name>IO_RemoteModules.BUFFER_L2_SAFETY_STOPPER_UPPER_SENSOR</Name>
-							<Comment><![CDATA[ 48RIO2 CH01 | M12-1 pin 4 | Safety stopper upper sensor]]></Comment>
-							<Type>BOOL</Type>
-						</Var>
-						<Var>
 							<Name>IO_RemoteModules._48RIO1_EcState</Name>
 							<Comment><![CDATA[ DIO-02 > InfoData > State (8 = OP)]]></Comment>
 							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules.BUFFER_L2_SAFETY_STOPPER_UPPER_SENSOR</Name>
+							<Comment><![CDATA[ 48RIO2 CH01 | M12-1 pin 4 | Safety stopper upper sensor]]></Comment>
+							<Type>BOOL</Type>
 						</Var>
 						<Var>
 							<Name>IO_RemoteModules.BUFFER_L2_SAFETY_STOPPER_LOWER_SENSOR</Name>
@@ -2627,14 +3197,14 @@ FDI-01 (EL1918) - SAFETY INPUTS 23.0-6]]></Comment>
 							<Type>BOOL</Type>
 						</Var>
 						<Var>
-							<Name>IO_RemoteModules._48RIO2_EcState</Name>
-							<Comment><![CDATA[ DIO-03 > InfoData > State (8 = OP)]]></Comment>
-							<Type>UINT</Type>
-						</Var>
-						<Var>
 							<Name>IO_RemoteModules.BUFFER_L3_SAFETY_STOPPER_UPPER_SENSOR</Name>
 							<Comment><![CDATA[ 48RIO3 CH01 | M12-1 pin 4 | Safety stopper upper sensor]]></Comment>
 							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._48RIO2_EcState</Name>
+							<Comment><![CDATA[ DIO-03 > InfoData > State (8 = OP)]]></Comment>
+							<Type>UINT</Type>
 						</Var>
 						<Var>
 							<Name>IO_RemoteModules.BUFFER_L3_SAFETY_STOPPER_LOWER_SENSOR</Name>
@@ -2657,14 +3227,14 @@ FDI-01 (EL1918) - SAFETY INPUTS 23.0-6]]></Comment>
 							<Type>BOOL</Type>
 						</Var>
 						<Var>
-							<Name>IO_RemoteModules.BUFFER_L4_SAFETY_STOPPER_UPPER_SENSOR</Name>
-							<Comment><![CDATA[ 48RIO4 CH01 | M12-1 pin 4 | Safety stopper upper sensor]]></Comment>
-							<Type>BOOL</Type>
-						</Var>
-						<Var>
 							<Name>IO_RemoteModules._48RIO3_EcState</Name>
 							<Comment><![CDATA[ DIO-04 > InfoData > State (8 = OP)]]></Comment>
 							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules.BUFFER_L4_SAFETY_STOPPER_UPPER_SENSOR</Name>
+							<Comment><![CDATA[ 48RIO4 CH01 | M12-1 pin 4 | Safety stopper upper sensor]]></Comment>
+							<Type>BOOL</Type>
 						</Var>
 						<Var>
 							<Name>IO_RemoteModules.BUFFER_L4_SAFETY_STOPPER_LOWER_SENSOR</Name>
@@ -2687,14 +3257,14 @@ FDI-01 (EL1918) - SAFETY INPUTS 23.0-6]]></Comment>
 							<Type>BOOL</Type>
 						</Var>
 						<Var>
-							<Name>IO_RemoteModules._48RIO4_EcState</Name>
-							<Comment><![CDATA[ DIO-05 > InfoData > State (8 = OP)]]></Comment>
-							<Type>UINT</Type>
-						</Var>
-						<Var>
 							<Name>IO_RemoteModules.BUFFER_L5_SAFETY_STOPPER_UPPER_SENSOR</Name>
 							<Comment><![CDATA[ 48RIO5 CH01 | M12-1 pin 4 | Safety stopper upper sensor]]></Comment>
 							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._48RIO4_EcState</Name>
+							<Comment><![CDATA[ DIO-05 > InfoData > State (8 = OP)]]></Comment>
+							<Type>UINT</Type>
 						</Var>
 						<Var>
 							<Name>IO_RemoteModules.BUFFER_L5_SAFETY_STOPPER_LOWER_SENSOR</Name>
@@ -2717,14 +3287,14 @@ FDI-01 (EL1918) - SAFETY INPUTS 23.0-6]]></Comment>
 							<Type>BOOL</Type>
 						</Var>
 						<Var>
-							<Name>IO_RemoteModules.BUFFER_L6_SAFETY_STOPPER_UPPER_SENSOR</Name>
-							<Comment><![CDATA[ 48RIO6 CH01 | M12-1 pin 4 | Safety stopper upper sensor]]></Comment>
-							<Type>BOOL</Type>
-						</Var>
-						<Var>
 							<Name>IO_RemoteModules._48RIO5_EcState</Name>
 							<Comment><![CDATA[ DIO-06 > InfoData > State (8 = OP)]]></Comment>
 							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules.BUFFER_L6_SAFETY_STOPPER_UPPER_SENSOR</Name>
+							<Comment><![CDATA[ 48RIO6 CH01 | M12-1 pin 4 | Safety stopper upper sensor]]></Comment>
+							<Type>BOOL</Type>
 						</Var>
 						<Var>
 							<Name>IO_RemoteModules.BUFFER_L6_SAFETY_STOPPER_LOWER_SENSOR</Name>
@@ -2747,14 +3317,14 @@ FDI-01 (EL1918) - SAFETY INPUTS 23.0-6]]></Comment>
 							<Type>BOOL</Type>
 						</Var>
 						<Var>
-							<Name>IO_RemoteModules._48RIO6_EcState</Name>
-							<Comment><![CDATA[ DIO-07 > InfoData > State (8 = OP)]]></Comment>
-							<Type>UINT</Type>
-						</Var>
-						<Var>
 							<Name>IO_RemoteModules._43SRIO1_WcState</Name>
 							<Comment><![CDATA[ FDI-01 > WcState > WcState (TRUE = data invalid)]]></Comment>
 							<Type>BOOL</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._48RIO6_EcState</Name>
+							<Comment><![CDATA[ DIO-07 > InfoData > State (8 = OP)]]></Comment>
+							<Type>UINT</Type>
 						</Var>
 						<Var>
 							<Name>IO_RemoteModules._43SRIO1_EcState</Name>
@@ -2777,14 +3347,14 @@ FDI-01 (EL1918) - SAFETY INPUTS 23.0-6]]></Comment>
 							<Type>BOOL</Type>
 						</Var>
 						<Var>
-							<Name>IO_RemoteModules._43SRIO2_EcState</Name>
-							<Comment><![CDATA[ FDIO-01 > InfoData > State (8 = OP)]]></Comment>
-							<Type>UINT</Type>
-						</Var>
-						<Var>
 							<Name>IO_RemoteModules._44SD1_M2_INPUT_BYTE_1</Name>
 							<Comment><![CDATA[ LOCK > Module 2 > Inputs > Input Byte 1 | .0 D_RUN, .1 E_ML1, .2 E_ML2, .5 E_SYS, .7 E_G]]></Comment>
 							<Type>USINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._43SRIO2_EcState</Name>
+							<Comment><![CDATA[ FDIO-01 > InfoData > State (8 = OP)]]></Comment>
+							<Type>UINT</Type>
 						</Var>
 						<Var>
 							<Name>IO_RemoteModules._44SD1_M2_INPUT_BYTE_2</Name>
@@ -2817,9 +3387,29 @@ FDI-01 (EL1918) - SAFETY INPUTS 23.0-6]]></Comment>
 							<Type>BOOL</Type>
 						</Var>
 						<Var>
+							<Name>IO_RemoteModules._40RIO1_BASIC_DXP_INPUTS</Name>
+							<Comment><![CDATA[ turck > Basic > Inputs > IOL - DXP | reserved: .0/.2/.4/.6 DI C0..C3 (pin 4), .1/.3/.5/.7 DXP C0..C3 (pin 2)]]></Comment>
+							<Type>BYTE</Type>
+						</Var>
+						<Var>
 							<Name>IO_RemoteModules._44SD1_EcState</Name>
 							<Comment><![CDATA[ LOCK > InfoData > State (8 = OP)]]></Comment>
 							<Type>UINT</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._40RIO1_PnIoBoxState</Name>
+							<Comment><![CDATA[ turck > PnIoBoxState (0 = no error)]]></Comment>
+							<Type>WORD</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._40RIO1_PnIoBoxDiag</Name>
+							<Comment><![CDATA[ turck > PnIoBoxDiag]]></Comment>
+							<Type>WORD</Type>
+						</Var>
+						<Var>
+							<Name>IO_RemoteModules._40RIO1_BASIC_IOL_VALID</Name>
+							<Comment><![CDATA[ turck > Basic > Inputs > IOL | reserved: .0/.2/.4/.6 input values valid C0..C3]]></Comment>
+							<Type>BYTE</Type>
 						</Var>
 						<Var>
 							<Name>IO_VFDs.VTD_PI_01</Name>
@@ -2874,11 +3464,6 @@ FDI-01 (EL1918) - SAFETY INPUTS 23.0-6]]></Comment>
 						<Var>
 							<Name>IO_VFDs.VTD_EcState</Name>
 							<Comment><![CDATA[ VTD > InfoData > State (8 = OP)]]></Comment>
-							<Type>UINT</Type>
-						</Var>
-						<Var>
-							<Name>IO_VFDs.ECnv_PI_01</Name>
-							<Comment><![CDATA[ PI 1, 16#7000:01 - Status word]]></Comment>
 							<Type>UINT</Type>
 						</Var>
 						<Var>
@@ -3431,7 +4016,20 @@ FDI-01 (EL1918) - SAFETY INPUTS 23.0-6]]></Comment>
 							<Comment><![CDATA[ InfoData.State (8 = OP)]]></Comment>
 							<Type>UINT</Type>
 						</Var>
+						<Var>
+							<Name>IO_VFDs.ECnv_PI_TEST</Name>
+							<Comment><![CDATA[ PI 1, 16#7000:01 - Status word]]></Comment>
+							<Type>UINT</Type>
+						</Var>
 					</Vars>
+					<UnrestoredVarLinks ImportTime="2026-12-18T07:39:43">
+						<OwnerA Name="OutputSrc" Prefix="TIPC^Test^Test Instance" Type="2">
+							<OwnerB Name="TIID^PROFINET (EL6633)^turck">
+								<Link VarA="IO_RemoteModules.Animation1_1" TypeA="BYTE" InOutA="1" GuidA="{18071995-0000-0000-0000-000000000001}" VarB="API^Light 1 (WLS15P (Run Mode))^Subterm 6 (WLS15P (Run Mode))^Outputs^Animation" RestoreInfo="ANotFound"/>
+								<Link VarA="IO_RemoteModules.Color1_1" TypeA="BYTE" InOutA="1" GuidA="{18071995-0000-0000-0000-000000000001}" VarB="API^Light 1 (WLS15P (Run Mode))^Subterm 6 (WLS15P (Run Mode))^Outputs^Color_1" RestoreInfo="ANotFound"/>
+							</OwnerB>
+						</OwnerA>
+					</UnrestoredVarLinks>
 					<Contexts>
 						<Context>
 							<Id>0</Id>
@@ -17729,7 +18327,7 @@ SW Release Version: V02.08.02]]></Comment>
 							<RecordText>with error</RecordText>
 						</GsdmlValue>
 						<GsdmlUnitDiag UserStructureIdent="1" Name="Running status:">
-							<UnitDiagData Name="Device is running" DataType="Unsigned8" DefaultValue="1" DataLength="1" BitLength="50" ValueItemTarget="IDV_UDIAG1"/>
+							<UnitDiagData Name="Device is running" DataType="Unsigned8" DefaultValue="1" DataLength="1" ValueItemTarget="IDV_UDIAG1"/>
 						</GsdmlUnitDiag>
 						<UsedGsdmlModule ModuleIdentNumber="-2147483136" ModuleName="DAP Module" InfoText="PLC 200 SMART CPU ST20(DC/DC/DC); 用户程序大小:12 KB; 用户数据大小:8 KB; 最大保持存储区:10 KB; 12输入/8输出; 6个(全部)高速计数器和2个高速脉冲输出; 支持最大1个信号版扩展和6个信号模块扩展; 支持PROFINET(RT、智能设备); 支持HMI; PLC间通讯;" OrderNumber="6ES7 288-1ST20-0AA1">
 							<Slot>1</Slot>
@@ -17892,7 +18490,7 @@ SW Release Version: V02.08.02]]></Comment>
 							<RecordText>with error</RecordText>
 						</GsdmlValue>
 						<GsdmlUnitDiag UserStructureIdent="1" Name="Running status:">
-							<UnitDiagData Name="Device is running" DataType="Unsigned8" DefaultValue="1" DataLength="1" BitLength="50" ValueItemTarget="IDV_UDIAG1"/>
+							<UnitDiagData Name="Device is running" DataType="Unsigned8" DefaultValue="1" DataLength="1" ValueItemTarget="IDV_UDIAG1"/>
 						</GsdmlUnitDiag>
 						<UsedGsdmlModule ModuleIdentNumber="-2147483136" ModuleName="DAP Module" InfoText="PLC 200 SMART CPU ST20(DC/DC/DC); 用户程序大小:12 KB; 用户数据大小:8 KB; 最大保持存储区:10 KB; 12输入/8输出; 6个(全部)高速计数器和2个高速脉冲输出; 支持最大1个信号版扩展和6个信号模块扩展; 支持PROFINET(RT、智能设备); 支持HMI; PLC间通讯;" OrderNumber="6ES7 288-1ST20-0AA1">
 							<Slot>1</Slot>
@@ -18055,7 +18653,7 @@ SW Release Version: V02.08.02]]></Comment>
 							<RecordText>with error</RecordText>
 						</GsdmlValue>
 						<GsdmlUnitDiag UserStructureIdent="1" Name="Running status:">
-							<UnitDiagData Name="Device is running" DataType="Unsigned8" DefaultValue="1" DataLength="1" BitLength="50" ValueItemTarget="IDV_UDIAG1"/>
+							<UnitDiagData Name="Device is running" DataType="Unsigned8" DefaultValue="1" DataLength="1" ValueItemTarget="IDV_UDIAG1"/>
 						</GsdmlUnitDiag>
 						<UsedGsdmlModule ModuleIdentNumber="-2147483136" ModuleName="DAP Module" InfoText="PLC 200 SMART CPU ST20(DC/DC/DC); 用户程序大小:12 KB; 用户数据大小:8 KB; 最大保持存储区:10 KB; 12输入/8输出; 6个(全部)高速计数器和2个高速脉冲输出; 支持最大1个信号版扩展和6个信号模块扩展; 支持PROFINET(RT、智能设备); 支持HMI; PLC间通讯;" OrderNumber="6ES7 288-1ST20-0AA1">
 							<Slot>1</Slot>
@@ -18218,7 +18816,7 @@ SW Release Version: V02.08.02]]></Comment>
 							<RecordText>with error</RecordText>
 						</GsdmlValue>
 						<GsdmlUnitDiag UserStructureIdent="1" Name="Running status:">
-							<UnitDiagData Name="Device is running" DataType="Unsigned8" DefaultValue="1" DataLength="1" BitLength="50" ValueItemTarget="IDV_UDIAG1"/>
+							<UnitDiagData Name="Device is running" DataType="Unsigned8" DefaultValue="1" DataLength="1" ValueItemTarget="IDV_UDIAG1"/>
 						</GsdmlUnitDiag>
 						<UsedGsdmlModule ModuleIdentNumber="-2147483136" ModuleName="DAP Module" InfoText="PLC 200 SMART CPU ST20(DC/DC/DC); 用户程序大小:12 KB; 用户数据大小:8 KB; 最大保持存储区:10 KB; 12输入/8输出; 6个(全部)高速计数器和2个高速脉冲输出; 支持最大1个信号版扩展和6个信号模块扩展; 支持PROFINET(RT、智能设备); 支持HMI; PLC间通讯;" OrderNumber="6ES7 288-1ST20-0AA1">
 							<Slot>1</Slot>
@@ -18381,7 +18979,7 @@ SW Release Version: V02.08.02]]></Comment>
 							<RecordText>with error</RecordText>
 						</GsdmlValue>
 						<GsdmlUnitDiag UserStructureIdent="1" Name="Running status:">
-							<UnitDiagData Name="Device is running" DataType="Unsigned8" DefaultValue="1" DataLength="1" BitLength="50" ValueItemTarget="IDV_UDIAG1"/>
+							<UnitDiagData Name="Device is running" DataType="Unsigned8" DefaultValue="1" DataLength="1" ValueItemTarget="IDV_UDIAG1"/>
 						</GsdmlUnitDiag>
 						<UsedGsdmlModule ModuleIdentNumber="-2147483136" ModuleName="DAP Module" InfoText="PLC 200 SMART CPU ST20(DC/DC/DC); 用户程序大小:12 KB; 用户数据大小:8 KB; 最大保持存储区:10 KB; 12输入/8输出; 6个(全部)高速计数器和2个高速脉冲输出; 支持最大1个信号版扩展和6个信号模块扩展; 支持PROFINET(RT、智能设备); 支持HMI; PLC间通讯;" OrderNumber="6ES7 288-1ST20-0AA1">
 							<Slot>1</Slot>
@@ -18544,7 +19142,7 @@ SW Release Version: V02.08.02]]></Comment>
 							<RecordText>with error</RecordText>
 						</GsdmlValue>
 						<GsdmlUnitDiag UserStructureIdent="1" Name="Running status:">
-							<UnitDiagData Name="Device is running" DataType="Unsigned8" DefaultValue="1" DataLength="1" BitLength="50" ValueItemTarget="IDV_UDIAG1"/>
+							<UnitDiagData Name="Device is running" DataType="Unsigned8" DefaultValue="1" DataLength="1" ValueItemTarget="IDV_UDIAG1"/>
 						</GsdmlUnitDiag>
 						<UsedGsdmlModule ModuleIdentNumber="-2147483136" ModuleName="DAP Module" InfoText="PLC 200 SMART CPU ST20(DC/DC/DC); 用户程序大小:12 KB; 用户数据大小:8 KB; 最大保持存储区:10 KB; 12输入/8输出; 6个(全部)高速计数器和2个高速脉冲输出; 支持最大1个信号版扩展和6个信号模块扩展; 支持PROFINET(RT、智能设备); 支持HMI; PLC间通讯;" OrderNumber="6ES7 288-1ST20-0AA1">
 							<Slot>1</Slot>
@@ -20351,6 +20949,7 @@ Submodule Info: Status bits of data handshake and general error notifications
 										<Name>Inputs</Name>
 										<Var>
 											<Name>Handshake and General Error Status Bits Register</Name>
+											<Comment><![CDATA[ barcode-reader3 > Slot 1 Handshake and General Error Status Bits | .0 Error, .1 Result Data Available (HS), .2 Result Data Strobe (HS), .6 Buffer Overflow Error, .7 General Error]]></Comment>
 											<Type GUID="{C62B28A3-0555-0996-B0F1-F90BF3EB2707}">PN_Handshake_and_General_Error_Status_Bits_Register_C36337B5</Type>
 											<BitOffs>4032</BitOffs>
 										</Var>
@@ -20376,6 +20975,7 @@ Submodule Info: Status bits of device busy
 										<Name>Inputs</Name>
 										<Var>
 											<Name>BUSY Status Bits Register</Name>
+											<Comment><![CDATA[ barcode-reader3 > Slot 2 BUSY Status Bits | .0 BUSY, .1 TRG BUSY, .2 LOCK BUSY, .3 MODE BUSY, .4 ERR BUSY, .6 READY]]></Comment>
 											<Type GUID="{6FAE55A0-4F3D-A8A8-6C50-9A5D605343E7}">PN_BUSY_Status_Bits_Register_7DDF1991</Type>
 											<BitOffs>4040</BitOffs>
 										</Var>
@@ -20401,6 +21001,7 @@ Submodule Info: Status bits of completion notification of each operation
 										<Name>Inputs</Name>
 										<Var>
 											<Name>Completion Status Bits Register</Name>
+											<Comment><![CDATA[ barcode-reader3 > Slot 3 Completion Status Bits | .0 Read Complete, .1 Preset Complete, .2 Register Preset Data Complete, .3 Tune Complete, .4 BLOAD Complete, .7 EXT. Request Complete]]></Comment>
 											<Type GUID="{735C0311-14B1-AC0C-638E-E2E75665691F}">PN_Completion_Status_Bits_Register_27DBFC95</Type>
 											<BitOffs>4048</BitOffs>
 										</Var>
@@ -20426,6 +21027,7 @@ Submodule Info: Status bits of failure notification of each operation
 										<Name>Inputs</Name>
 										<Var>
 											<Name>Error Status Bits Register</Name>
+											<Comment><![CDATA[ barcode-reader3 > Slot 4 Error Status Bits | .0 Read Failure, .1 Preset Failure, .2 Register Preset Data Failure, .3 Tune Failure, .4 BLOAD Failure, .7 EXT. Request Failure]]></Comment>
 											<Type GUID="{CC8DE731-AB6D-582B-3A80-0B2037397121}">PN_Error_Status_Bits_Register_95DCF551</Type>
 											<BitOffs>4056</BitOffs>
 										</Var>
@@ -20451,6 +21053,7 @@ Submodule Info: Status bits of I/O terminals
 										<Name>Inputs</Name>
 										<Var>
 											<Name>Terminal Status Bits Register</Name>
+											<Comment><![CDATA[ barcode-reader3 > Slot 5 Terminal Status Bits | .0 IN1, .1 IN2, .2 IN3, .4 OUT1, .5 OUT2, .6 OUT3, .7 OUT4]]></Comment>
 											<Type GUID="{CC9DC20D-71BA-5DE4-E77D-BA54B61C2DCB}">PN_Terminal_Status_Bits_Register_0EEED2E6</Type>
 											<BitOffs>4064</BitOffs>
 										</Var>
@@ -20476,6 +21079,7 @@ Submodule Info: Status bits of reading stability
 										<Name>Inputs</Name>
 										<Var>
 											<Name>Unstable Read Status Bits Register</Name>
+											<Comment><![CDATA[ barcode-reader3 > Slot 6 Unstable Read Status Bits | 1 = unstable: .0 any, .1 Matching Level, .2 ISO/IEC 15415, .3 AIM DPM, .4 SAE AS9132, .5 ISO/IEC 15416]]></Comment>
 											<Type GUID="{471BE5AA-6E36-3720-E8E5-78935AF7FB3D}">PN_Unstable_Read_Status_Bits_Register_DEB8992E</Type>
 											<BitOffs>4072</BitOffs>
 										</Var>
@@ -20501,21 +21105,25 @@ Submodule Info: Status words of matching level and total evaluation grade
 										<Name>Inputs</Name>
 										<Var Swapping="#x1">
 											<Name>Matching Level</Name>
+											<Comment><![CDATA[ barcode-reader3 > Slot 7 > Matching Level | 0..100]]></Comment>
 											<Type>UINT</Type>
 											<BitOffs>4080</BitOffs>
 										</Var>
 										<Var Swapping="#x1">
 											<Name>ISO/IEC 15415 Grade</Name>
+											<Comment><![CDATA[ barcode-reader3 > Slot 7 > ISO/IEC 15415 Grade | 4 A, 3 B, 2 C, 1 D, 0 F]]></Comment>
 											<Type>UINT</Type>
 											<BitOffs>4096</BitOffs>
 										</Var>
 										<Var Swapping="#x1">
 											<Name>ISO/IEC TR 29158(AIM DPM-1-2006) Grade</Name>
+											<Comment><![CDATA[ barcode-reader3 > Slot 7 > ISO/IEC TR 29158 (AIM DPM-1-2006) Grade | 4 A .. 0 F]]></Comment>
 											<Type>UINT</Type>
 											<BitOffs>4112</BitOffs>
 										</Var>
 										<Var Swapping="#x1">
 											<Name>ISO/IEC 15416 Grade</Name>
+											<Comment><![CDATA[ barcode-reader3 > Slot 7 > ISO/IEC 15416 Grade | 4 A .. 0 F]]></Comment>
 											<Type>UINT</Type>
 											<BitOffs>4128</BitOffs>
 										</Var>
@@ -20541,26 +21149,31 @@ Submodule Info: Status words of each operation result
 										<Name>Inputs</Name>
 										<Var Swapping="#x1">
 											<Name>Read Result Code</Name>
+											<Comment><![CDATA[ barcode-reader3 > Slot 8 > Read Result Code | 0 OK, 201 read error, 202 compare error (manual p. 144)]]></Comment>
 											<Type>UINT</Type>
 											<BitOffs>4144</BitOffs>
 										</Var>
 										<Var Swapping="#x1">
 											<Name>Preset Result Code</Name>
+											<Comment><![CDATA[ barcode-reader3 > Slot 8 > Preset Result Code]]></Comment>
 											<Type>UINT</Type>
 											<BitOffs>4160</BitOffs>
 										</Var>
 										<Var Swapping="#x1">
 											<Name>Register Preset Data Result Code</Name>
+											<Comment><![CDATA[ barcode-reader3 > Slot 8 > Register Preset Data Result Code]]></Comment>
 											<Type>UINT</Type>
 											<BitOffs>4176</BitOffs>
 										</Var>
 										<Var Swapping="#x1">
 											<Name>Tune Result Code</Name>
+											<Comment><![CDATA[ barcode-reader3 > Slot 8 > Tune Result Code | 210 / 213 tuning failed]]></Comment>
 											<Type>UINT</Type>
 											<BitOffs>4192</BitOffs>
 										</Var>
 										<Var Swapping="#x1">
 											<Name>Bload Result Code</Name>
+											<Comment><![CDATA[ barcode-reader3 > Slot 8 > Bload Result Code]]></Comment>
 											<Type>UINT</Type>
 											<BitOffs>4208</BitOffs>
 										</Var>
@@ -20576,16 +21189,19 @@ Submodule Info: Status words of each operation result
 										</Var>
 										<Var Swapping="#x1">
 											<Name>EXT. Request Result Code</Name>
+											<Comment><![CDATA[ barcode-reader3 > Slot 8 > EXT. Request Result Code | read started by the IN terminal]]></Comment>
 											<Type>UINT</Type>
 											<BitOffs>4256</BitOffs>
 										</Var>
 										<Var Swapping="#x1">
 											<Name>General Error Code</Name>
+											<Comment><![CDATA[ barcode-reader3 > Slot 8 > General Error Code | valid while HANDSHAKE_STATUS.7]]></Comment>
 											<Type>UINT</Type>
 											<BitOffs>4272</BitOffs>
 										</Var>
 										<Var Swapping="#x1">
 											<Name>Slave ID</Name>
+											<Comment><![CDATA[ barcode-reader3 > Slot 8 > Slave ID | 0..31]]></Comment>
 											<Type>UINT</Type>
 											<BitOffs>4288</BitOffs>
 										</Var>
@@ -20611,26 +21227,31 @@ Submodule Info: Reads 128bytes result data from SR
 										<Name>Inputs</Name>
 										<Var Swapping="#x1">
 											<Name>Result Data Ready Count</Name>
+											<Comment><![CDATA[ barcode-reader3 > Slot 9 > Result Data Ready Count | 0..65535, wraps to 0]]></Comment>
 											<Type>UINT</Type>
 											<BitOffs>4304</BitOffs>
 										</Var>
 										<Var Swapping="#x1">
 											<Name>Result Data Update Count</Name>
+											<Comment><![CDATA[ barcode-reader3 > Slot 9 > Result Data Update Count | 0..65535, wraps to 0]]></Comment>
 											<Type>UINT</Type>
 											<BitOffs>4320</BitOffs>
 										</Var>
 										<Var Swapping="#x1">
 											<Name>Trigger Input Count for Master</Name>
+											<Comment><![CDATA[ barcode-reader3 > Slot 9 > Trigger Input Count for Master]]></Comment>
 											<Type>UINT</Type>
 											<BitOffs>4336</BitOffs>
 										</Var>
 										<Var Swapping="#x1">
 											<Name>Result Data Size</Name>
+											<Comment><![CDATA[ barcode-reader3 > Slot 9 > Result Data Size | bytes used in RESULT_DATA]]></Comment>
 											<Type>UINT</Type>
 											<BitOffs>4352</BitOffs>
 										</Var>
 										<Var>
 											<Name>Result Data</Name>
+											<Comment><![CDATA[ barcode-reader3 > Slot 9 > Result Data | ASCII, CR terminator by default, 'ERROR' on read failure]]></Comment>
 											<Type GUID="{18071995-0000-0000-0000-000300000080}">ARRAY [0..127] OF BYTE</Type>
 											<BitOffs>4368</BitOffs>
 										</Var>
@@ -20659,6 +21280,7 @@ Submodule Info: Control bits of result data latch and general error clear
 										<Name>Outputs</Name>
 										<Var>
 											<Name>Latch and Error Clear Control Bits Register</Name>
+											<Comment><![CDATA[ barcode-reader3 > Slot 13 Latch and Error Clear Control Bits | .1 Result Data Latch (HS), .7 Error Clear (0 -> 1)]]></Comment>
 											<Type GUID="{6025EDCF-4E7F-8E1D-64C3-9AEADC8D0E90}">PN_Latch_and_Error_Clear_Control_Bits_Register_94ACED08</Type>
 											<BitOffs>3328</BitOffs>
 										</Var>
@@ -20684,6 +21306,7 @@ Submodule Info: Control bits of each operation instruction
 										<Name>Outputs</Name>
 										<Var>
 											<Name>Operation Instruction Control Bits Register</Name>
+											<Comment><![CDATA[ barcode-reader3 > Slot 14 Operation Instruction Control Bits | .0 Read Request (1 read, 0 stop), .1 Preset, .2 Register Preset Data, .3 Tune, .4 BLOAD]]></Comment>
 											<Type GUID="{5797D30E-528D-9659-362A-2A77D4D3FA57}">PN_Operation_Instruction_Control_Bits_Register_E11E7861</Type>
 											<BitOffs>3336</BitOffs>
 										</Var>
@@ -20709,6 +21332,7 @@ Submodule Info: Control bits of completion clear
 										<Name>Outputs</Name>
 										<Var>
 											<Name>Completion Clear Control Bits Register</Name>
+											<Comment><![CDATA[ barcode-reader3 > Slot 15 Completion Clear Control Bits | .0 Read Complete Clear, .1 Preset, .2 Register Preset Data, .3 Tune, .4 BLOAD, .7 EXT. Request]]></Comment>
 											<Type GUID="{35D2C9D1-D52F-CDD6-116F-00F513DFDCE7}">PN_Completion_Clear_Control_Bits_Register_EAD8ACFC</Type>
 											<BitOffs>3344</BitOffs>
 										</Var>
@@ -20734,6 +21358,7 @@ Submodule Info: Reading or tuning in the specified parameter bank
 										<Name>Outputs</Name>
 										<Var Swapping="#x1">
 											<Name>Bank Number Register</Name>
+											<Comment><![CDATA[ barcode-reader3 > Slot 16 Parameter Bank Number | 1..16 for read / tune; other value = alternate reading]]></Comment>
 											<Type>UINT</Type>
 											<BitOffs>3352</BitOffs>
 										</Var>
@@ -20759,11 +21384,13 @@ Submodule Info: Writes 128bytes user data to SR
 										<Name>Outputs</Name>
 										<Var Swapping="#x1">
 											<Name>User Data Size</Name>
+											<Comment><![CDATA[ barcode-reader3 > Slot 17 > User Data Size | reserved: preset data not used]]></Comment>
 											<Type>UINT</Type>
 											<BitOffs>3368</BitOffs>
 										</Var>
 										<Var>
 											<Name>User Data</Name>
+											<Comment><![CDATA[ barcode-reader3 > Slot 17 > User Data | reserved: preset data not used]]></Comment>
 											<Type GUID="{18071995-0000-0000-0000-000300000080}">ARRAY [0..127] OF BYTE</Type>
 											<BitOffs>3384</BitOffs>
 										</Var>
@@ -20800,13 +21427,13 @@ Submodule Info: Writes 128bytes user data to SR
 				<Link VarA="POWER_SUPPLY (EK1200)^F-PLC (EL6910)^ConnectionInputs^TwinSafeGroup1.VTD (MOVI-C MOVIPRO)_22 TxPDO" VarB="Module 2 (FSoE Safety IO 48 bit)^FSoE Safety Outputs 48 bit^FSOE"/>
 				<Link VarA="POWER_SUPPLY (EK1200)^F-PLC (EL6910)^ConnectionOutputs^TwinSafeGroup1.VTD (MOVI-C MOVIPRO)_22 RxPDO" VarB="Module 2 (FSoE Safety IO 48 bit)^FSoE Safety Inputs 48 bit^FSOE"/>
 			</OwnerB>
+			<OwnerB Name="TIID^Device 1 (EtherCAT)^POWER_SUPPLY (EK1200)^ETHERCAT-4 (EK1122)^X2_X3 (CU1128)^X4_X5 (CU1128-B)^C1001 (MOVI-C Decentralized Electronics)">
+				<Link VarA="POWER_SUPPLY (EK1200)^F-PLC (EL6910)^ConnectionInputs^TwinSafeGroup1.C1001 (MOVI-C Decentralized Electronics)_26 TxPDO" VarB="Module 2 (FSoE Safety IO 48 bit)^FSoE Safety Outputs 48 bit^FSOE"/>
+				<Link VarA="POWER_SUPPLY (EK1200)^F-PLC (EL6910)^ConnectionOutputs^TwinSafeGroup1.C1001 (MOVI-C Decentralized Electronics)_26 RxPDO" VarB="Module 2 (FSoE Safety IO 48 bit)^FSoE Safety Inputs 48 bit^FSOE"/>
+			</OwnerB>
 			<OwnerB Name="TIID^Device 1 (EtherCAT)^POWER_SUPPLY (EK1200)^ETHERCAT-4 (EK1122)^X2_X3 (CU1128)^X6_X7 (CU1128-C)^LOCK (MBM-EC-S1-MLI-3B)">
 				<Link VarA="POWER_SUPPLY (EK1200)^F-PLC (EL6910)^ConnectionInputs^TwinSafeGroup1.LOCK (MBM-EC-S1-MLI-3B)_25 TxPDO" VarB="Module 1 (FSoE 8 Bytes)^Outputs^FSOE"/>
 				<Link VarA="POWER_SUPPLY (EK1200)^F-PLC (EL6910)^ConnectionOutputs^TwinSafeGroup1.LOCK (MBM-EC-S1-MLI-3B)_25 RxPDO" VarB="Module 1 (FSoE 8 Bytes)^Inputs^FSOE"/>
-			</OwnerB>
-			<OwnerB Name="TIID^Device 1 (EtherCAT)^POWER_SUPPLY (EK1200)^F-PLC (EL6910)">
-				<Link VarA="POWER_SUPPLY (EK1200)^ETHERCAT-4 (EK1122)^X2_X3 (CU1128)^X4_X5 (CU1128-B)^C1001 (MOVI-C Decentralized Electronics)^Module 2 (FSoE Safety IO 48 bit)^FSoE Safety Inputs 48 bit^FSOE" VarB="ConnectionOutputs^TwinSafeGroup1.C1001 (MOVI-C Decentralized Electronics)_26 RxPDO"/>
-				<Link VarA="POWER_SUPPLY (EK1200)^ETHERCAT-4 (EK1122)^X2_X3 (CU1128)^X4_X5 (CU1128-B)^C1001 (MOVI-C Decentralized Electronics)^Module 2 (FSoE Safety IO 48 bit)^FSoE Safety Outputs 48 bit^FSOE" VarB="ConnectionInputs^TwinSafeGroup1.C1001 (MOVI-C Decentralized Electronics)_26 TxPDO"/>
 			</OwnerB>
 			<OwnerB Name="TIID^Device 1 (EtherCAT)^POWER_SUPPLY (EK1200)^FDI-01 (EL1918)">
 				<Link VarA="POWER_SUPPLY (EK1200)^F-PLC (EL6910)^ConnectionInputs^TwinSafeGroup1.FDI-01 (EL1918)_18 TxPDO" VarB="Module 1 (FSOE)^FSoE Outputs^FSOE"/>
@@ -20868,13 +21495,139 @@ Submodule Info: Writes 128bytes user data to SR
 				<Link VarA="PlcTask Outputs^IO_Cards._50K50_BEACON_INDICATOR_GREEN" VarB="Channel 2^IO_Cards._50K50_BEACON_INDICATOR_GREEN"/>
 				<Link VarA="PlcTask Outputs^IO_Cards._50K50_BEACON_INDICATOR_RED" VarB="Channel 4^IO_Cards._50K50_BEACON_INDICATOR_RED"/>
 			</OwnerB>
+			<OwnerB Name="TIID^Device 1 (EtherCAT)^POWER_SUPPLY (EK1200)^ETHERCAT-4 (EK1122)^C1401 (ROLLER) (MOVI-C Decentralized Electronics)">
+				<Link VarA="PlcTask Inputs^IO_VFDs.Roller1_EcState" VarB="InfoData^State"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.Roller1_PI_01" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 1"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.Roller1_PI_02" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 2"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.Roller1_PI_03" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 3"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.Roller1_PI_04" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 4"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.Roller1_PI_05" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 5"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.Roller1_WcState" VarB="WcState^WcState"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.Roller1_PO_01" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 1"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.Roller1_PO_02" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 2"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.Roller1_PO_03" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 3"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.Roller1_PO_04" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 4"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.Roller1_PO_05" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 5"/>
+			</OwnerB>
+			<OwnerB Name="TIID^Device 1 (EtherCAT)^POWER_SUPPLY (EK1200)^ETHERCAT-4 (EK1122)^C1402 (MOVI-C Decentralized Electronics)">
+				<Link VarA="PlcTask Inputs^IO_VFDs.Roller2_EcState" VarB="InfoData^State"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.Roller2_PI_01" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 1"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.Roller2_PI_02" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 2"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.Roller2_PI_03" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 3"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.Roller2_PI_04" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 4"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.Roller2_PI_05" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 5"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.Roller2_WcState" VarB="WcState^WcState"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.Roller2_PO_01" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 1"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.Roller2_PO_02" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 2"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.Roller2_PO_03" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 3"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.Roller2_PO_04" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 4"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.Roller2_PO_05" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 5"/>
+			</OwnerB>
+			<OwnerB Name="TIID^Device 1 (EtherCAT)^POWER_SUPPLY (EK1200)^ETHERCAT-4 (EK1122)^C1403 (MOVI-C Decentralized Electronics)">
+				<Link VarA="PlcTask Inputs^IO_VFDs.Roller3_EcState" VarB="InfoData^State"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.Roller3_PI_01" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 1"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.Roller3_PI_02" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 2"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.Roller3_PI_03" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 3"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.Roller3_PI_04" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 4"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.Roller3_PI_05" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 5"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.Roller3_WcState" VarB="WcState^WcState"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.Roller3_PO_01" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 1"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.Roller3_PO_02" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 2"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.Roller3_PO_03" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 3"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.Roller3_PO_04" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 4"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.Roller3_PO_05" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 5"/>
+			</OwnerB>
+			<OwnerB Name="TIID^Device 1 (EtherCAT)^POWER_SUPPLY (EK1200)^ETHERCAT-4 (EK1122)^C1404 (MOVI-C Decentralized Electronics)">
+				<Link VarA="PlcTask Inputs^IO_VFDs.Roller4_EcState" VarB="InfoData^State"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.Roller4_PI_01" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 1"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.Roller4_PI_02" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 2"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.Roller4_PI_03" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 3"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.Roller4_PI_04" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 4"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.Roller4_PI_05" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 5"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.Roller4_WcState" VarB="WcState^WcState"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.Roller4_PO_01" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 1"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.Roller4_PO_02" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 2"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.Roller4_PO_03" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 3"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.Roller4_PO_04" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 4"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.Roller4_PO_05" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 5"/>
+			</OwnerB>
+			<OwnerB Name="TIID^Device 1 (EtherCAT)^POWER_SUPPLY (EK1200)^ETHERCAT-4 (EK1122)^C1405 (MOVI-C Decentralized Electronics)">
+				<Link VarA="PlcTask Inputs^IO_VFDs.Roller5_EcState" VarB="InfoData^State"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.Roller5_PI_01" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 1"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.Roller5_PI_02" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 2"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.Roller5_PI_03" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 3"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.Roller5_PI_04" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 4"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.Roller5_PI_05" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 5"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.Roller5_WcState" VarB="WcState^WcState"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.Roller5_PO_01" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 1"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.Roller5_PO_02" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 2"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.Roller5_PO_03" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 3"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.Roller5_PO_04" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 4"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.Roller5_PO_05" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 5"/>
+			</OwnerB>
+			<OwnerB Name="TIID^Device 1 (EtherCAT)^POWER_SUPPLY (EK1200)^ETHERCAT-4 (EK1122)^ETHERCAT-5 (CU1124)^C1501 (CHAIN) (MOVI-C Decentralized Electronics)">
+				<Link VarA="PlcTask Inputs^IO_VFDs.Chain_EcState" VarB="InfoData^State"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.Chain_PI_01" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 1"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.Chain_PI_02" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 2"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.Chain_PI_03" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 3"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.Chain_PI_04" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 4"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.Chain_PI_05" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 5"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.Chain_WcState" VarB="WcState^WcState"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.Chain_PO_01" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 1"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.Chain_PO_02" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 2"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.Chain_PO_03" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 3"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.Chain_PO_04" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 4"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.Chain_PO_05" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 5"/>
+			</OwnerB>
+			<OwnerB Name="TIID^Device 1 (EtherCAT)^POWER_SUPPLY (EK1200)^ETHERCAT-4 (EK1122)^ETHERCAT-5 (CU1124)^C1601 (TRANSFER) (MOVI-C Decentralized Electronics)">
+				<Link VarA="PlcTask Inputs^IO_VFDs.PopUp1_Transfer_EcState" VarB="InfoData^State"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.PopUp1_Transfer_PI_01" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 1"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.PopUp1_Transfer_PI_02" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 2"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.PopUp1_Transfer_PI_03" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 3"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.PopUp1_Transfer_PI_04" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 4"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.PopUp1_Transfer_PI_05" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 5"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.PopUp1_Transfer_WcState" VarB="WcState^WcState"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.PopUp1_Transfer_PO_01" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 1"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.PopUp1_Transfer_PO_02" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 2"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.PopUp1_Transfer_PO_03" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 3"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.PopUp1_Transfer_PO_04" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 4"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.PopUp1_Transfer_PO_05" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 5"/>
+			</OwnerB>
+			<OwnerB Name="TIID^Device 1 (EtherCAT)^POWER_SUPPLY (EK1200)^ETHERCAT-4 (EK1122)^ETHERCAT-5 (CU1124)^C1602 (MOVI-C Decentralized Electronics)">
+				<Link VarA="PlcTask Inputs^IO_VFDs.PopUp2_Transfer_EcState" VarB="InfoData^State"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.PopUp2_Transfer_PI_01" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 1"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.PopUp2_Transfer_PI_02" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 2"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.PopUp2_Transfer_PI_03" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 3"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.PopUp2_Transfer_PI_04" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 4"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.PopUp2_Transfer_PI_05" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 5"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.PopUp2_Transfer_WcState" VarB="WcState^WcState"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.PopUp2_Transfer_PO_01" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 1"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.PopUp2_Transfer_PO_02" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 2"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.PopUp2_Transfer_PO_03" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 3"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.PopUp2_Transfer_PO_04" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 4"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.PopUp2_Transfer_PO_05" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 5"/>
+			</OwnerB>
+			<OwnerB Name="TIID^Device 1 (EtherCAT)^POWER_SUPPLY (EK1200)^ETHERCAT-4 (EK1122)^ETHERCAT-5 (CU1124)^C1701 (TURNTABLE) (MOVI-C Decentralized Electronics)">
+				<Link VarA="PlcTask Inputs^IO_VFDs.TBCnv_EcState" VarB="InfoData^State"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.TBCnv_PI_01" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 1"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.TBCnv_PI_02" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 2"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.TBCnv_PI_03" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 3"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.TBCnv_PI_04" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 4"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.TBCnv_PI_05" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 5"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.TBCnv_WcState" VarB="WcState^WcState"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.TBCnv_PO_01" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 1"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.TBCnv_PO_02" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 2"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.TBCnv_PO_03" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 3"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.TBCnv_PO_04" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 4"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.TBCnv_PO_05" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 5"/>
+			</OwnerB>
 			<OwnerB Name="TIID^Device 1 (EtherCAT)^POWER_SUPPLY (EK1200)^ETHERCAT-4 (EK1122)^X2_X3 (CU1128)^CVTD (MOVI-C Decentralized Electronics)">
 				<Link VarA="PlcTask Inputs^IO_VFDs.ECnv_EcState" VarB="InfoData^State"/>
-				<Link VarA="PlcTask Inputs^IO_VFDs.ECnv_PI_01" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 1"/>
 				<Link VarA="PlcTask Inputs^IO_VFDs.ECnv_PI_02" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 2"/>
 				<Link VarA="PlcTask Inputs^IO_VFDs.ECnv_PI_03" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 3"/>
 				<Link VarA="PlcTask Inputs^IO_VFDs.ECnv_PI_04" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 4"/>
 				<Link VarA="PlcTask Inputs^IO_VFDs.ECnv_PI_05" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 5"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.ECnv_PI_TEST" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 1"/>
 				<Link VarA="PlcTask Inputs^IO_VFDs.ECnv_WcState" VarB="WcState^WcState"/>
 				<Link VarA="PlcTask Outputs^IO_VFDs.ECnv_PO_01" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 1"/>
 				<Link VarA="PlcTask Outputs^IO_VFDs.ECnv_PO_02" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 2"/>
@@ -20916,14 +21669,113 @@ Submodule Info: Writes 128bytes user data to SR
 				<Link VarA="PlcTask Outputs^IO_VFDs.LCnv1_PO_04" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 4"/>
 				<Link VarA="PlcTask Outputs^IO_VFDs.LCnv1_PO_05" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 5"/>
 			</OwnerB>
+			<OwnerB Name="TIID^Device 1 (EtherCAT)^POWER_SUPPLY (EK1200)^ETHERCAT-4 (EK1122)^X2_X3 (CU1128)^X4_X5 (CU1128-B)^C1002 (MOVI-C Decentralized Electronics)">
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv2_EcState" VarB="InfoData^State"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv2_PI_01" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 1"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv2_PI_02" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 2"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv2_PI_03" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 3"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv2_PI_04" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 4"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv2_PI_05" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 5"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv2_WcState" VarB="WcState^WcState"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.LCnv2_PO_01" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 1"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.LCnv2_PO_02" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 2"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.LCnv2_PO_03" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 3"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.LCnv2_PO_04" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 4"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.LCnv2_PO_05" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 5"/>
+			</OwnerB>
+			<OwnerB Name="TIID^Device 1 (EtherCAT)^POWER_SUPPLY (EK1200)^ETHERCAT-4 (EK1122)^X2_X3 (CU1128)^X4_X5 (CU1128-B)^C1003 (MOVI-C Decentralized Electronics)">
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv3_EcState" VarB="InfoData^State"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv3_PI_01" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 1"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv3_PI_02" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 2"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv3_PI_03" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 3"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv3_PI_04" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 4"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv3_PI_05" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 5"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv3_WcState" VarB="WcState^WcState"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.LCnv3_PO_01" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 1"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.LCnv3_PO_02" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 2"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.LCnv3_PO_03" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 3"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.LCnv3_PO_04" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 4"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.LCnv3_PO_05" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 5"/>
+			</OwnerB>
+			<OwnerB Name="TIID^Device 1 (EtherCAT)^POWER_SUPPLY (EK1200)^ETHERCAT-4 (EK1122)^X2_X3 (CU1128)^X4_X5 (CU1128-B)^C1004 (MOVI-C Decentralized Electronics)">
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv4_EcState" VarB="InfoData^State"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv4_PI_01" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 1"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv4_PI_02" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 2"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv4_PI_03" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 3"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv4_PI_04" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 4"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv4_PI_05" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 5"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv4_WcState" VarB="WcState^WcState"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.LCnv4_PO_01" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 1"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.LCnv4_PO_02" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 2"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.LCnv4_PO_03" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 3"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.LCnv4_PO_04" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 4"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.LCnv4_PO_05" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 5"/>
+			</OwnerB>
+			<OwnerB Name="TIID^Device 1 (EtherCAT)^POWER_SUPPLY (EK1200)^ETHERCAT-4 (EK1122)^X2_X3 (CU1128)^X4_X5 (CU1128-B)^C1005 (MOVI-C Decentralized Electronics)">
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv5_EcState" VarB="InfoData^State"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv5_PI_01" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 1"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv5_PI_02" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 2"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv5_PI_03" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 3"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv5_PI_04" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 4"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv5_PI_05" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 5"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv5_WcState" VarB="WcState^WcState"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.LCnv5_PO_01" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 1"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.LCnv5_PO_02" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 2"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.LCnv5_PO_03" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 3"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.LCnv5_PO_04" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 4"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.LCnv5_PO_05" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 5"/>
+			</OwnerB>
+			<OwnerB Name="TIID^Device 1 (EtherCAT)^POWER_SUPPLY (EK1200)^ETHERCAT-4 (EK1122)^X2_X3 (CU1128)^X4_X5 (CU1128-B)^C1006 (MOVI-C Decentralized Electronics)">
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv6_EcState" VarB="InfoData^State"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv6_PI_01" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 1"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv6_PI_02" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 2"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv6_PI_03" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 3"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv6_PI_04" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 4"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv6_PI_05" VarB="Module 1 (Standard 16 PD)^Inputs 16 PD^PI 5"/>
+				<Link VarA="PlcTask Inputs^IO_VFDs.LCnv6_WcState" VarB="WcState^WcState"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.LCnv6_PO_01" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 1"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.LCnv6_PO_02" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 2"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.LCnv6_PO_03" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 3"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.LCnv6_PO_04" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 4"/>
+				<Link VarA="PlcTask Outputs^IO_VFDs.LCnv6_PO_05" VarB="Module 1 (Standard 16 PD)^Outputs 16 PD^PO 5"/>
+			</OwnerB>
 			<OwnerB Name="TIID^Device 1 (EtherCAT)^POWER_SUPPLY (EK1200)^F-PLC (EL6910)">
 				<Link VarA="PlcTask Outputs^IO_Safety.ErrorAcknowledgement" VarB="StandardOutputs^TwinSafeGroup1.ErrorAcknowledgement_1"/>
 				<Link VarA="PlcTask Outputs^IO_Safety.Run" VarB="StandardOutputs^TwinSafeGroup1.Run_2"/>
 				<Link VarA="PlcTask Outputs^IO_Safety.SEW_Safety_Reset" VarB="StandardOutputs^TwinSafeGroup1.Reset_SEW_21"/>
 			</OwnerB>
-			<OwnerB Name="TIID^PROFINET (EL6633)^turck">
-				<Link VarA="PlcTask Outputs^IO_RemoteModules.Animation1_1" VarB="API^Light 1 (WLS15P (Run Mode))^Subterm 6 (WLS15P (Run Mode))^Outputs^Animation"/>
-				<Link VarA="PlcTask Outputs^IO_RemoteModules.Color1_1" VarB="API^Light 1 (WLS15P (Run Mode))^Subterm 6 (WLS15P (Run Mode))^Outputs^Color_1"/>
+			<OwnerB Name="TIID^PROFINET (EL6633)^barcode-reader3">
+				<Link VarA="PlcTask Inputs^IO_BarcodeReaders.BCR3_BLOAD_RESULT_CODE" VarB="API^Term 49 (Operation Result Status)^Subterm 82 (Operation Result Status)^Inputs^Bload Result Code"/>
+				<Link VarA="PlcTask Inputs^IO_BarcodeReaders.BCR3_BUSY_STATUS" VarB="API^Term 43 (BUSY Status Bits)^Subterm 76 (BUSY Status Bits)^Inputs^BUSY Status Bits Register"/>
+				<Link VarA="PlcTask Inputs^IO_BarcodeReaders.BCR3_COMPLETION_STATUS" VarB="API^Term 44 (Completion Status Bits)^Subterm 77 (Completion Status Bits)^Inputs^Completion Status Bits Register"/>
+				<Link VarA="PlcTask Inputs^IO_BarcodeReaders.BCR3_ERROR_STATUS" VarB="API^Term 45 (Error Status Bits)^Subterm 78 (Error Status Bits)^Inputs^Error Status Bits Register"/>
+				<Link VarA="PlcTask Inputs^IO_BarcodeReaders.BCR3_EXT_REQUEST_RESULT_CODE" VarB="API^Term 49 (Operation Result Status)^Subterm 82 (Operation Result Status)^Inputs^EXT. Request Result Code"/>
+				<Link VarA="PlcTask Inputs^IO_BarcodeReaders.BCR3_GENERAL_ERROR_CODE" VarB="API^Term 49 (Operation Result Status)^Subterm 82 (Operation Result Status)^Inputs^General Error Code"/>
+				<Link VarA="PlcTask Inputs^IO_BarcodeReaders.BCR3_GRADE_AIM_DPM" VarB="API^Term 48 (Matching Level and Total Evaluation Grade Status)^Subterm 81 (Matching Level and Total Evaluation Grade Status)^Inputs^ISO/IEC TR 29158(AIM DPM-1-2006) Grade"/>
+				<Link VarA="PlcTask Inputs^IO_BarcodeReaders.BCR3_GRADE_ISO15415" VarB="API^Term 48 (Matching Level and Total Evaluation Grade Status)^Subterm 81 (Matching Level and Total Evaluation Grade Status)^Inputs^ISO/IEC 15415 Grade"/>
+				<Link VarA="PlcTask Inputs^IO_BarcodeReaders.BCR3_GRADE_ISO15416" VarB="API^Term 48 (Matching Level and Total Evaluation Grade Status)^Subterm 81 (Matching Level and Total Evaluation Grade Status)^Inputs^ISO/IEC 15416 Grade"/>
+				<Link VarA="PlcTask Inputs^IO_BarcodeReaders.BCR3_HANDSHAKE_STATUS" VarB="API^Term 42 (Handshake and General Error Status Bits)^Subterm 75 (Handshake and General Error Status Bits)^Inputs^Handshake and General Error Status Bits Register"/>
+				<Link VarA="PlcTask Inputs^IO_BarcodeReaders.BCR3_MATCHING_LEVEL" VarB="API^Term 48 (Matching Level and Total Evaluation Grade Status)^Subterm 81 (Matching Level and Total Evaluation Grade Status)^Inputs^Matching Level"/>
+				<Link VarA="PlcTask Inputs^IO_BarcodeReaders.BCR3_PRESET_RESULT_CODE" VarB="API^Term 49 (Operation Result Status)^Subterm 82 (Operation Result Status)^Inputs^Preset Result Code"/>
+				<Link VarA="PlcTask Inputs^IO_BarcodeReaders.BCR3_PnIoBoxDiag" VarB="Inputs^PnIoBoxDiag"/>
+				<Link VarA="PlcTask Inputs^IO_BarcodeReaders.BCR3_PnIoBoxState" VarB="Inputs^PnIoBoxState"/>
+				<Link VarA="PlcTask Inputs^IO_BarcodeReaders.BCR3_READ_RESULT_CODE" VarB="API^Term 49 (Operation Result Status)^Subterm 82 (Operation Result Status)^Inputs^Read Result Code"/>
+				<Link VarA="PlcTask Inputs^IO_BarcodeReaders.BCR3_REGISTER_PRESET_RESULT_CODE" VarB="API^Term 49 (Operation Result Status)^Subterm 82 (Operation Result Status)^Inputs^Register Preset Data Result Code"/>
+				<Link VarA="PlcTask Inputs^IO_BarcodeReaders.BCR3_RESULT_DATA" VarB="API^Term 50 (Read Data 128Byte)^Subterm 83 (Read Data 128Byte)^Inputs^Result Data"/>
+				<Link VarA="PlcTask Inputs^IO_BarcodeReaders.BCR3_RESULT_DATA_READY_COUNT" VarB="API^Term 50 (Read Data 128Byte)^Subterm 83 (Read Data 128Byte)^Inputs^Result Data Ready Count"/>
+				<Link VarA="PlcTask Inputs^IO_BarcodeReaders.BCR3_RESULT_DATA_SIZE" VarB="API^Term 50 (Read Data 128Byte)^Subterm 83 (Read Data 128Byte)^Inputs^Result Data Size"/>
+				<Link VarA="PlcTask Inputs^IO_BarcodeReaders.BCR3_RESULT_DATA_UPDATE_COUNT" VarB="API^Term 50 (Read Data 128Byte)^Subterm 83 (Read Data 128Byte)^Inputs^Result Data Update Count"/>
+				<Link VarA="PlcTask Inputs^IO_BarcodeReaders.BCR3_SLAVE_ID" VarB="API^Term 49 (Operation Result Status)^Subterm 82 (Operation Result Status)^Inputs^Slave ID"/>
+				<Link VarA="PlcTask Inputs^IO_BarcodeReaders.BCR3_TERMINAL_STATUS" VarB="API^Term 46 (Terminal Status Bits)^Subterm 79 (Terminal Status Bits)^Inputs^Terminal Status Bits Register"/>
+				<Link VarA="PlcTask Inputs^IO_BarcodeReaders.BCR3_TRIGGER_INPUT_COUNT" VarB="API^Term 50 (Read Data 128Byte)^Subterm 83 (Read Data 128Byte)^Inputs^Trigger Input Count for Master"/>
+				<Link VarA="PlcTask Inputs^IO_BarcodeReaders.BCR3_TUNE_RESULT_CODE" VarB="API^Term 49 (Operation Result Status)^Subterm 82 (Operation Result Status)^Inputs^Tune Result Code"/>
+				<Link VarA="PlcTask Inputs^IO_BarcodeReaders.BCR3_UNSTABLE_STATUS" VarB="API^Term 47 (Unstable Read Status Bits)^Subterm 80 (Unstable Read Status Bits)^Inputs^Unstable Read Status Bits Register"/>
+				<Link VarA="PlcTask Outputs^IO_BarcodeReaders.BCR3_BANK_NUMBER" VarB="API^Term 54 (Parameter Bank Number)^Subterm 87 (Parameter Bank Number)^Outputs^Bank Number Register"/>
+				<Link VarA="PlcTask Outputs^IO_BarcodeReaders.BCR3_COMPLETION_CLEAR" VarB="API^Term 53 (Completion Clear Control Bits)^Subterm 86 (Completion Clear Control Bits)^Outputs^Completion Clear Control Bits Register"/>
+				<Link VarA="PlcTask Outputs^IO_BarcodeReaders.BCR3_LATCH_ERROR_CLEAR" VarB="API^Term 51 (Latch and Error Clear Control Bits)^Subterm 84 (Latch and Error Clear Control Bits)^Outputs^Latch and Error Clear Control Bits Register"/>
+				<Link VarA="PlcTask Outputs^IO_BarcodeReaders.BCR3_OPERATION_REQUEST" VarB="API^Term 52 (Operation instruction Control Bits)^Subterm 85 (Operation instruction Control Bits)^Outputs^Operation Instruction Control Bits Register"/>
+				<Link VarA="PlcTask Outputs^IO_BarcodeReaders.BCR3_USER_DATA" VarB="API^Term 55 (User Data 128Byte)^Subterm 88 (User Data 128Byte)^Outputs^User Data"/>
+				<Link VarA="PlcTask Outputs^IO_BarcodeReaders.BCR3_USER_DATA_SIZE" VarB="API^Term 55 (User Data 128Byte)^Subterm 88 (User Data 128Byte)^Outputs^User Data Size"/>
 			</OwnerB>
 		</OwnerA>
 	</Mappings>
