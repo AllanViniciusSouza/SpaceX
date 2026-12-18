@@ -657,6 +657,10 @@ force push
 
 unless explicitly requested.
 
+Branches: the user works only on the main branch. Commit and push directly to
+main; never create, switch to or push another branch (user decision,
+2026-12-18). Commit and push only when the user asks.
+
 ---
 
 # Agent behavior
