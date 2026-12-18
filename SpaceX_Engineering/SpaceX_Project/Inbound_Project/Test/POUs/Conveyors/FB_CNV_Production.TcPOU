@@ -25,7 +25,8 @@
 //
 // Diagnosis: q_sAlarm = first production conveyor in error with the meaning of its error bits
 // (FC_Cnv_ErrorText) and the drive diagnosis (FC_SEW_DriveDiagText); shown by MAIN in the
-// message line of all screens. sLine1 / sLine2 = selected device.
+// message line of the screen CNV (GVL_HMI_CNV.stMessage) and of the screens without an own area
+// message. sLine1 / sLine2 = selected device.
 //
 // Settings: Settings.ECnv / Settings.LCnv[1..6] (PERSISTENT), edited in the pop-up SETTINGS of
 // the screen CNV (FB_CNV_SettingsHmi).
@@ -76,6 +77,7 @@ VAR
     // RESET pulse, jog re-arm, diagnosis
     tpReset : TP;                             // 1 s reset pulse to the selected device
     bDeviceStop : BOOL;                       // Selected device: STO active or in error
+    bDeviceManual : BOOL;                     // Selected device in manual or maintenance (jog allowed)
     bJogBlocked : BOOL;                       // Jog needs a new press (no automatic restart)
     abSettingsValid : ARRAY[0..6] OF BOOL;    // Speed, scaling and ramps > 0 in the settings
     asDiag : ARRAY[0..6] OF STRING(120);      // Drive diagnosis per device (FC_SEW_DriveDiagText)
@@ -111,15 +113,19 @@ FOR i := 1 TO 6 DO
     bAnyMotionCommand := bAnyMotionCommand OR Control.LCnv[i].Motor.Forward OR Control.LCnv[i].Motor.Reverse;
 END_FOR
 
-// No automatic restart: after STO active or an error of the selected device, a jog held at that
-// moment needs a new press (both jog buttons released first).
+// No automatic restart: after STO active, an error of the selected device or a mode other than
+// manual / maintenance (the screen hides the JOG buttons then), a jog held at that moment needs a
+// new press (both jog buttons released first).
 bDeviceStop := FALSE;
+bDeviceManual := FALSE;
 IF iDevice = 0 THEN
     bDeviceStop := NOT abSafetyOk[0] OR Control.ECnv.Error;
+    bDeviceManual := (Control.ECnv.Mode = 1) OR (Control.ECnv.Mode = 5);
 ELSIF (iDevice >= 1) AND (iDevice <= 6) THEN
     bDeviceStop := NOT abSafetyOk[iDevice] OR Control.LCnv[iDevice].Error;
+    bDeviceManual := (Control.LCnv[iDevice].Mode = 1) OR (Control.LCnv[iDevice].Mode = 5);
 END_IF
-IF bDeviceStop THEN
+IF bDeviceStop OR NOT bDeviceManual THEN
     bJogBlocked := TRUE;
 ELSIF NOT io_stCommand.bJogForward AND NOT io_stCommand.bJogBackward THEN
     bJogBlocked := FALSE;

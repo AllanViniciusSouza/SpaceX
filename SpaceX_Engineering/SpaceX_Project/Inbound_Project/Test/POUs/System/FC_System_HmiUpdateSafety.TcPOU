@@ -1,0 +1,108 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FC_System_HmiUpdateSafety" Id="{b29ded05-fb09-40ad-8e57-8c8550588b9d}" SpecialFunc="None">
+    <Declaration><![CDATA[// HMI layer: safety status of the plant for the header of all screens (display only).
+// The standard PLC receives no status of the TwinSAFE group: the STO of the SEW drives comes through
+// FSoE / TwinSAFE, and the drive status bit PI 1.1 "STO inactive" is the safety status that the PLC
+// sees (same source as Safety_OK of the production FBs, user decision 2026-12-17).
+// Only drives that communicate (EtherCAT OP, working counter valid) are evaluated, so a drive that
+// is switched off or not on the test bench is left out:
+//  - 'SAFETY OK'                         : every communicating drive reports STO inactive;
+//  - 'STO ACTIVE: <drives> - SAFETY RESET': at least one communicating drive reports STO active
+//                                           (more than NAMES_MAX drives: their number);
+//  - 'SAFETY: NO DRIVE DATA'             : no drive communicates, the state is unknown (shown red).
+// Reads the raw process inputs in Control (written by FC Inputs), writes only the HMI status.
+// Called by MAIN once per cycle, in the section HMI status. Not a safety function.
+FUNCTION FC_System_HmiUpdateSafety : BOOL
+VAR_IN_OUT
+    io_stStatus : ST_HMI_SystemStatus;          // GVL_HMI_System.stStatus: bSafetyOk, sSafetyText
+END_VAR
+VAR CONSTANT
+    DRIVE_COUNT : INT := 17;                    // VTD, extractor, buffers L1..L6, popups 1..2, rollers 1..5, chain, TB roller
+                                                // (= upper bound of the arrays below, written as a literal as in FB_Conveyor_MotorInterlock)
+    EC_STATE_OP : UINT := 8;                    // EtherCAT InfoData.State OP (low nibble)
+    NAMES_MAX : UINT := 3;                      // Drives listed by name in the header, more = their number
+    DRIVE_NAME : ARRAY[1..17] OF STRING(8) := ['VTD', 'EXT', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6',
+                                                        'PU1', 'PU2', 'R1', 'R2', 'R3', 'R4', 'R5', 'CHAIN', 'TB'];
+END_VAR
+VAR
+    abCommOk : ARRAY[1..17] OF BOOL;            // EtherCAT OP and working counter valid
+    abStoInactive : ARRAY[1..17] OF BOOL;       // PI 1.1 "STO inactive"
+    i : INT;
+    uiCommCount : UINT;                         // Drives that communicate
+    uiStoCount : UINT;                          // Communicating drives with STO active
+    sDrives : STRING(40);                       // Names of the first NAMES_MAX drives with STO active
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[{region "Communication and STO state of each drive (raw process inputs)"}
+// PI 1.1 "STO inactive": bit access on the raw status word, as in FB_VTD_Production and
+// FB_CNV_Production (bit access on a function result does not compile).
+abCommOk[1] := NOT Control.VTD.Motor.stProcessInput.bWcStateError
+               AND ((Control.VTD.Motor.stProcessInput.uiEcState AND 16#000F) = EC_STATE_OP);
+abStoInactive[1] := Control.VTD.Motor.stProcessInput.aWord[1].1;
+
+abCommOk[2] := NOT Control.ECnv.Motor.stProcessInput.bWcStateError
+               AND ((Control.ECnv.Motor.stProcessInput.uiEcState AND 16#000F) = EC_STATE_OP);
+abStoInactive[2] := Control.ECnv.Motor.stProcessInput.aWord[1].1;
+
+FOR i := 1 TO 6 DO
+    abCommOk[2 + i] := NOT Control.LCnv[i].Motor.stProcessInput.bWcStateError
+                       AND ((Control.LCnv[i].Motor.stProcessInput.uiEcState AND 16#000F) = EC_STATE_OP);
+    abStoInactive[2 + i] := Control.LCnv[i].Motor.stProcessInput.aWord[1].1;
+END_FOR
+
+FOR i := 1 TO 2 DO
+    abCommOk[8 + i] := NOT Control.Pop_Up_Cnv[i].Motors.Transfer.stProcessInput.bWcStateError
+                       AND ((Control.Pop_Up_Cnv[i].Motors.Transfer.stProcessInput.uiEcState AND 16#000F) = EC_STATE_OP);
+    abStoInactive[8 + i] := Control.Pop_Up_Cnv[i].Motors.Transfer.stProcessInput.aWord[1].1;
+END_FOR
+
+FOR i := 1 TO 5 DO
+    abCommOk[10 + i] := NOT Control.Roller_Cnv[i].Motor.stProcessInput.bWcStateError
+                        AND ((Control.Roller_Cnv[i].Motor.stProcessInput.uiEcState AND 16#000F) = EC_STATE_OP);
+    abStoInactive[10 + i] := Control.Roller_Cnv[i].Motor.stProcessInput.aWord[1].1;
+END_FOR
+
+abCommOk[16] := NOT Control.Chain_Cnv.Motor.stProcessInput.bWcStateError
+                AND ((Control.Chain_Cnv.Motor.stProcessInput.uiEcState AND 16#000F) = EC_STATE_OP);
+abStoInactive[16] := Control.Chain_Cnv.Motor.stProcessInput.aWord[1].1;
+
+abCommOk[17] := NOT Control.TBCnv.Motor.stProcessInput.bWcStateError
+                AND ((Control.TBCnv.Motor.stProcessInput.uiEcState AND 16#000F) = EC_STATE_OP);
+abStoInactive[17] := Control.TBCnv.Motor.stProcessInput.aWord[1].1;
+{endregion}
+
+{region "Safety status for the header"}
+uiCommCount := 0;
+uiStoCount := 0;
+sDrives := '';
+FOR i := 1 TO DRIVE_COUNT DO
+    IF abCommOk[i] THEN
+        uiCommCount := uiCommCount + 1;
+        IF NOT abStoInactive[i] THEN
+            uiStoCount := uiStoCount + 1;
+            IF uiStoCount <= NAMES_MAX THEN
+                sDrives := CONCAT(CONCAT(sDrives, ' '), DRIVE_NAME[i]);
+            END_IF
+        END_IF
+    END_IF
+END_FOR
+
+io_stStatus.bSafetyOk := (uiCommCount > 0) AND (uiStoCount = 0);
+IF uiCommCount = 0 THEN
+    io_stStatus.sSafetyText := 'SAFETY: NO DRIVE DATA';
+ELSIF uiStoCount = 0 THEN
+    io_stStatus.sSafetyText := 'SAFETY OK';
+ELSIF uiStoCount <= NAMES_MAX THEN
+    io_stStatus.sSafetyText := CONCAT(CONCAT('STO ACTIVE:', sDrives), ' - SAFETY RESET');
+ELSE
+    io_stStatus.sSafetyText := CONCAT(CONCAT('STO ACTIVE: ', UINT_TO_STRING(uiStoCount)), ' drives - SAFETY RESET');
+END_IF
+{endregion}
+
+FC_System_HmiUpdateSafety := TRUE;
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

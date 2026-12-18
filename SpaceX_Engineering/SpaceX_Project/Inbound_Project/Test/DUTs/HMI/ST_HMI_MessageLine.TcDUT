@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_HMI_MessageLine" Id="{7aa147a3-14f5-4256-abfb-44f5f4889d17}">
+    <Declaration><![CDATA[// PLC -> HMI: message line under the header of a screen. One per area (GVL_HMI_VTD, GVL_HMI_CNV,
+// GVL_HMI_Carousel): each screen shows only the errors of its own area. Written by MAIN once per cycle.
+TYPE ST_HMI_MessageLine :
+STRUCT
+    sText : STRING(250);   // Active error of the area, or the state of the area when there is no error
+    bAlarm : BOOL;         // TRUE = error active: the message line is red
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

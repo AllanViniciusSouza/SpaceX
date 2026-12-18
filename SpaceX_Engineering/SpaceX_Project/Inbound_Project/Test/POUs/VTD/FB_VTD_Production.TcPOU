@@ -10,6 +10,8 @@
 //  - M / S / A -> Instruction.Mode_Change 1 / 2 / 3;
 //  - ENABLE (tap = toggle) -> Instruction.Enable: the permission of VTD_FB, NOT the drive enable;
 //  - JOG UP / JOG DOWN (hold-to-run) -> Instruction.Manual_Up / Manual_Down;
+//  - LEVEL 1..6 (tap, semi-auto) -> Instruction.Move_To_Level: travel request only, the semi-automatic
+//    travel of VTD_FB (states 10..100) is not active yet (region "Semi-auto: travel request");
 //  - STOP / RESET -> Instruction.Stop / Reset while pressed.
 // The drive enable (PO 1.0/1.1, releases the brake) is set by VTD_FB only together with a
 // motion command (region "VFD" of VTD_FB).
@@ -17,13 +19,15 @@
 // Safety_OK of VTD_FB = drive status PI 1.1 "STO inactive" (STO of the MOVIPRO through FSoE /
 // CSA31A; the standard PLC has no other safety status). It removes the drive enable. On the test
 // bench the error 1.0 is not latched (BENCH-TEST in VTD_FB); instead a jog held while STO becomes
-// active, or while the VTD is in error, needs a new press (no automatic restart).
+// active, while the VTD is in error or while the mode is not manual (the screen hides the JOG
+// buttons then), needs a new press (no automatic restart).
 // RESET: 1 s pulse (VTD_FB reset + drive fault reset PO 1.8), so a drive fault has time to clear
 // before the error check of VTD_FB runs again.
 //
 // Diagnosis: q_sAlarm = meaning of the active error bits (FC_VTD_ErrorText) with the drive
 // diagnosis; q_sDriveDiag = what keeps the drive from moving (FC_SEW_DriveDiagText). MAIN shows
-// them in the message line of all screens.
+// them in the message line of the screen VTD (GVL_HMI_VTD.stMessage) and of the screens without an
+// own area message.
 //
 // Settings: Settings.VTD (PERSISTENT), edited in the pop-up SETTINGS of the screen VTD.
 //
@@ -48,6 +52,8 @@ VAR
     tpReset : TP;                             // 1 s reset pulse
     bJogBlocked : BOOL;                       // Jog needs a new press (no automatic restart)
     bSettingsValid : BOOL;                    // Speed at 100 %, ramp and manual speed > 0
+    artGoToLevel : ARRAY[1..6] OF R_TRIG;     // Semi-auto: buttons LEVEL 1..6
+    iLevel : INT;                             // Loop index over the levels
 END_VAR
 VAR CONSTANT
     RESET_PULSE : TIME := T#1S;               // Long enough for the drive to clear a fault (PO 1.8)
@@ -67,9 +73,10 @@ bSafetyOk := Control.VTD.Motor.stProcessInput.aWord[1].1;
 {endregion}
 
 {region "HMI commands -> Control.VTD.Instruction"}
-// No automatic restart: after STO active or a VTD error, a jog held at that moment needs a new
-// press (both jog buttons released first).
-IF NOT bSafetyOk OR Control.VTD.Error THEN
+// No automatic restart: after STO active, a VTD error or a mode other than manual / maintenance
+// (the screen hides the JOG buttons then), a jog held at that moment needs a new press (both jog
+// buttons released first).
+IF NOT bSafetyOk OR Control.VTD.Error OR (Control.VTD.Mode <> 1 AND Control.VTD.Mode <> 5) THEN
     bJogBlocked := TRUE;
 ELSIF NOT io_stCommand.bJogUp AND NOT io_stCommand.bJogDown THEN
     bJogBlocked := FALSE;
@@ -83,6 +90,22 @@ IF rtModeManual.Q THEN Control.VTD.Instruction.Mode_Change := 1; END_IF
 IF rtModeSemi.Q THEN Control.VTD.Instruction.Mode_Change := 2; END_IF
 IF rtModeAuto.Q THEN Control.VTD.Instruction.Mode_Change := 3; END_IF
 IF rtEnable.Q THEN Control.VTD.Instruction.Enable := NOT Control.VTD.Instruction.Enable; END_IF
+{endregion}
+
+{region "Semi-auto: travel request to a level (screen VTD, buttons LEVEL 1..6)"}
+// Request only: VTD_FB reads Instruction.Move_To_Level in its semi-automatic travel (states 10..100),
+// which is not active yet (commented, user decision 2026-12-17), so the VTD does not move.
+// The request is accepted only in semi-auto, at standstill and without error. STOP cancels it, and
+// there is no request outside semi-auto / auto (in auto the destination comes from the task).
+FOR iLevel := 1 TO 6 DO
+    artGoToLevel[iLevel](CLK := io_stCommand.abGoToLevel[iLevel]);
+    IF artGoToLevel[iLevel].Q AND Control.VTD.Mode = 2 AND NOT Control.VTD.Running AND NOT Control.VTD.Error THEN
+        Control.VTD.Instruction.Move_To_Level := INT_TO_UINT(iLevel);
+    END_IF
+END_FOR
+IF io_stCommand.bStop OR (Control.VTD.Mode <> 2 AND Control.VTD.Mode <> 3) THEN
+    Control.VTD.Instruction.Move_To_Level := 0;
+END_IF
 {endregion}
 
 {region "Production VTD_FB - the only writer of Control.VTD.Motor.aProcessOutput"}

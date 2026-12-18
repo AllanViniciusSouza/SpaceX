@@ -9,13 +9,14 @@ STRUCT
     dtNow : DT;                // PLC local time shown in the header
     bAutoMode : BOOL;
     bManualMode : BOOL;
-    bSafetyOk : BOOL;          // Safety circuit OK (TwinSAFE status, display only)
+    bSafetyOk : BOOL;          // Safety OK, display only: every drive that communicates reports STO inactive (PI 1.1), written by FC_System_HmiUpdateSafety
     bSafetyResetActive : BOOL; // Safety reset pulse active (written by MAIN)
     bError : BOOL;
     bWarning : BOOL;
     uiActiveAlarms : UINT;
-    sMessage : STRING(250);    // Operator message line (all screens): active error or VTD drive state, written by MAIN
+    sMessage : STRING(250);    // Message line of the screens without an own area message (Main, Access_Gates, ...): first VTD or conveyor error, or the VTD drive state, written by MAIN
     bMessageAlarm : BOOL;      // TRUE = message line red
+    sSafetyText : STRING(80);  // Safety indicator in the header of all screens, written by FC_System_HmiUpdateSafety
 END_STRUCT
 END_TYPE
 ]]></Declaration>

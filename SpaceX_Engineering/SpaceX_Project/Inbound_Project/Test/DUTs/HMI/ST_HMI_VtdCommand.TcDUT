@@ -13,6 +13,8 @@ STRUCT
     bEnableToggle : BOOL;    // Tap: toggles VTD_Control.Instruction.Enable (VTD_FB permission, not the drive enable)
     bJogUp : BOOL;           // Hold-to-run: Instruction.Manual_Up (manual)
     bJogDown : BOOL;         // Hold-to-run: Instruction.Manual_Down (manual)
+    abGoToLevel : ARRAY[1..6] OF BOOL;  // Tap (semi-auto): travel request to level n -> Instruction.Move_To_Level (FB_VTD_Production).
+                                        // Request only: the semi-automatic travel of VTD_FB (states 10..100) is not active yet.
 END_STRUCT
 END_TYPE
 ]]></Declaration>
